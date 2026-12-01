@@ -1,0 +1,37 @@
+"""Модерация: подозрительные вакансии (вероятность фейка ≥ 0.3) проверяет человек."""
+from flask import Blueprint, abort, jsonify, request
+
+from ..extensions import db
+from ..models import Vacancy, now
+from ..security import login_required
+from ..validation import ValidationError, clean, json_body
+from .common import vacancy_json
+
+bp = Blueprint("moderation", __name__, url_prefix="/moderation")
+
+
+@bp.get("")
+@login_required("moderator")
+def queue():
+    """GET /api/moderation?status=review — очередь (самые подозрительные сверху)."""
+    status = request.args.get("status", "review")
+    if status not in ("review", "rejected", "approved"):
+        abort(400)
+    order = Vacancy.fake_prob.desc() if status == "review" else Vacancy.moderated_at.desc()
+    rows = Vacancy.query.filter_by(status=status).order_by(order).limit(200)
+    return jsonify([vacancy_json(v) for v in rows])
+
+
+@bp.patch("/<int:vid>")
+@login_required("moderator")
+def decide(vid):
+    v = db.session.get(Vacancy, vid)
+    if v is None:
+        abort(404)
+    data = clean(json_body(), {"decision": {"required": True, "choices": ["approved", "rejected"]},
+                               "comment": {"max": 500}})
+    if data["decision"] == "rejected" and not data["comment"]:
+        raise ValidationError({"comment": "Укажите причину отказа — её увидит работодатель"})
+    v.status, v.moderator_comment, v.moderated_at = data["decision"], data["comment"], now()
+    db.session.commit()
+    return jsonify(vacancy_json(v, full=True))

@@ -1,0 +1,123 @@
+"""Таблицы базы данных (SQLAlchemy ORM): пользователи, вакансии, отклики."""
+from datetime import datetime
+
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from .extensions import db
+
+ROLES = ("seeker", "employer", "moderator")  # соискатель, работодатель, модератор
+
+# Статусы вакансии: published — опубликована сразу (модель не нашла подозрений),
+# review — ждёт модератора, approved — одобрена модератором, rejected — отклонена
+LIVE_STATUSES = ("published", "approved")
+
+# Статусы отклика: sent — отправлен, invited — приглашён, declined — отказ
+APPLICATION_STATUSES = ("sent", "invited", "declined")
+
+
+def now():
+    return datetime.now().replace(microsecond=0)
+
+
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    name = db.Column(db.String(80), nullable=False)
+    role = db.Column(db.String(20), nullable=False)
+    company = db.Column(db.String(120), default="")
+    created_at = db.Column(db.DateTime, default=now)
+
+    def set_password(self, password: str):
+        self.password_hash = generate_password_hash(password)  # scrypt + соль
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+    def to_dict(self):
+        return {"id": self.id, "email": self.email, "name": self.name,
+                "role": self.role, "company": self.company}
+
+
+class Vacancy(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    employer_id = db.Column(db.Integer, db.ForeignKey("user.id"), index=True)
+
+    title = db.Column(db.String(150), nullable=False)
+    company = db.Column(db.String(120), default="")
+    location = db.Column(db.String(120), default="")
+    salary_range = db.Column(db.String(60), default="")
+    company_profile = db.Column(db.Text, default="")
+    description = db.Column(db.Text, nullable=False)
+    requirements = db.Column(db.Text, default="")
+    benefits = db.Column(db.Text, default="")
+    employment_type = db.Column(db.String(40), default="")
+    required_experience = db.Column(db.String(40), default="")
+    required_education = db.Column(db.String(60), default="")
+    has_company_logo = db.Column(db.Boolean, default=False)
+    has_questions = db.Column(db.Boolean, default=False)
+    telecommuting = db.Column(db.Boolean, default=False)
+
+    # Результат модели считается один раз при создании и хранится в базе
+    fake_prob = db.Column(db.Float, nullable=False)
+    reasons = db.Column(db.JSON, default=list)
+
+    status = db.Column(db.String(20), nullable=False, index=True)
+    moderator_comment = db.Column(db.String(500), default="")
+    moderated_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=now)
+
+    employer = db.relationship("User")
+    applications = db.relationship("Application", back_populates="vacancy",
+                                   cascade="all, delete-orphan")
+
+    TEXT_FIELDS = ("title", "company", "location", "salary_range", "company_profile",
+                   "description", "requirements", "benefits", "employment_type",
+                   "required_experience", "required_education")
+    FLAG_FIELDS = ("has_company_logo", "has_questions", "telecommuting")
+
+    @property
+    def is_live(self):
+        return self.status in LIVE_STATUSES
+
+    def ml_input(self) -> dict:
+        """Поля вакансии в том виде, в каком их ждёт модель."""
+        return {f: getattr(self, f) for f in self.TEXT_FIELDS + self.FLAG_FIELDS}
+
+    def to_dict(self, full=False):
+        d = {"id": self.id, "title": self.title, "company": self.company,
+             "location": self.location, "salary_range": self.salary_range,
+             "employment_type": self.employment_type, "telecommuting": self.telecommuting,
+             "fake_prob": round(self.fake_prob, 3), "status": self.status,
+             "created_at": self.created_at.isoformat() if self.created_at else None}
+        if full:
+            d.update({f: getattr(self, f) for f in self.TEXT_FIELDS + self.FLAG_FIELDS})
+            d.update(reasons=self.reasons or [], moderator_comment=self.moderator_comment,
+                     employer_id=self.employer_id)
+        return d
+
+
+class Application(db.Model):
+    """Отклик соискателя. Идея «Жауап»: работодатель обязан ответить на каждый отклик."""
+    __table_args__ = (db.UniqueConstraint("vacancy_id", "seeker_id"),)  # один отклик на вакансию
+
+    id = db.Column(db.Integer, primary_key=True)
+    vacancy_id = db.Column(db.Integer, db.ForeignKey("vacancy.id"), nullable=False, index=True)
+    seeker_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    cover_letter = db.Column(db.Text, default="")
+    status = db.Column(db.String(20), default="sent", nullable=False)
+    reply = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=now)
+    replied_at = db.Column(db.DateTime)
+
+    vacancy = db.relationship("Vacancy", back_populates="applications")
+    seeker = db.relationship("User")
+
+    def to_dict(self):
+        return {"id": self.id, "vacancy_id": self.vacancy_id,
+                "vacancy_title": self.vacancy.title if self.vacancy else None,
+                "seeker": {"id": self.seeker.id, "name": self.seeker.name,
+                           "email": self.seeker.email} if self.seeker else None,
+                "cover_letter": self.cover_letter, "status": self.status, "reply": self.reply,
+                "created_at": self.created_at.isoformat() if self.created_at else None,
+                "replied_at": self.replied_at.isoformat() if self.replied_at else None}
