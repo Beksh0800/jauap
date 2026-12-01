@@ -50,6 +50,7 @@ def model_effectiveness(review_from: float, fake_from: float) -> dict:
         "false_alarms": len(decided) - confirmed,           # модель ошиблась (зря подняла тревогу)
         "missed": missed,                                   # модель пропустила фейк
         "precision": share(confirmed, len(decided)),        # точность на практике
+        "recall": share(confirmed, confirmed + missed),     # какую долю фейков модель поймала
         "levels": {"fake": by_level(fake_from, 1.01), "review": by_level(review_from, fake_from)},
         "histogram": histogram,
     }

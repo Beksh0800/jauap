@@ -70,3 +70,12 @@ tests/                 pytest
 - Проверка всех полей (длина, допустимые значения), лимит тела запроса 64 КБ.
 - Заголовки: `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Cache-Control: no-store`.
 - Ошибки сервера не раскрывают подробности клиенту (только в лог).
+
+## Фронтенд (React + Vite)
+
+```
+cd ../frontend
+npm install
+npm run dev               # http://localhost:5173 (запросы /api уходят на Flask :5000)
+```
+Бэкенд (`python run.py`) должен быть запущен.
