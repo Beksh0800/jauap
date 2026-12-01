@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Модерация{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Модерация</h1>
+    <p class="text-muted mb-0">Вакансии с вероятностью фейка 0,3 и выше. Сверху самые подозрительные.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="trust-pill trust-warning"><i class="bi bi-hourglass-split"></i>В очереди: {{ counts.review }}</span>
+    <span class="trust-pill trust-danger"><i class="bi bi-x-circle"></i>Отклонено: {{ counts.rejected }}</span>
+  </div>
+</div>
+
+<div class="panel">
+{% for v in vacancies %}
+  {% set l = level(v.fake_prob) %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3 {{ 'border-top' if not loop.first }}">
+    <div class="min-w-0">
+      <a class="fw-semibold text-decoration-none" href="{{ url_for('vacancy', vid=v.id) }}">{{ v.title }}</a>
+      <div class="meta"><span><i class="bi bi-geo-alt"></i>{{ v.location or 'Город не указан' }}</span><span><i class="bi bi-calendar"></i>{{ v.created_at }}</span></div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="text-end">
+        <div class="small fw-semibold text-nowrap" style="color: var(--{{ 'bad' if l.color == 'danger' else 'warn' }})">{{ l.text }} · {{ (v.fake_prob * 100)|round|int }}%</div>
+        <div class="prob-track mt-1"><div class="prob-bar" style="width: {{ (v.fake_prob * 100)|round|int }}%; background: var(--{{ 'bad' if l.color == 'danger' else 'warn' }})"></div></div>
+      </div>
+      <form method="post" action="{{ url_for('moderate', vid=v.id, action='approved') }}">
+        <button class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-check-lg me-1"></i>Одобрить</button>
+      </form>
+      <form method="post" action="{{ url_for('moderate', vid=v.id, action='rejected') }}">
+        <button class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-x-lg me-1"></i>Отклонить</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="text-center text-muted p-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>Очередь пуста.</div>
+{% endfor %}
+</div>
+
+{% if rejected %}
+  <h2 class="h5 mt-5 mb-3">Отклонённые</h2>
+  <div class="panel">
+    {% for v in rejected %}
+      <div class="px-4 py-2 {{ 'border-top' if not loop.first }} d-flex justify-content-between gap-3">
+        <a class="text-decoration-none" href="{{ url_for('vacancy', vid=v.id) }}">{{ v.title }}</a>
+        <span class="small text-muted text-nowrap">фейк {{ (v.fake_prob * 100)|round|int }}%</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

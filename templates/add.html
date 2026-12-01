@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Добавить вакансию{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Добавить вакансию</h1>
+    <p class="text-muted mb-0">После отправки модель сразу оценит вакансию. Текст лучше писать на английском — модель обучена на англоязычных данных.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-soft btn-sm" href="{{ url_for('add', example='real') }}"><i class="bi bi-check2-circle me-1"></i>Пример: живая</a>
+    <a class="btn btn-soft btn-sm" href="{{ url_for('add', example='fake') }}"><i class="bi bi-exclamation-triangle me-1"></i>Пример: фейковая</a>
+  </div>
+</div>
+{% if error %}<div class="alert alert-danger"><i class="bi bi-x-circle me-1"></i>{{ error }}</div>{% endif %}
+
+<form method="post" class="d-grid gap-3">
+  <div class="panel panel-pad">
+    <h2 class="h6 mb-3"><span class="step">1</span>Основное</h2>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Название вакансии *</label>
+        <input class="form-control" name="title" value="{{ v.title }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Компания</label>
+        <input class="form-control" name="company" value="{{ v.company }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Город</label>
+        <input class="form-control" name="location" value="{{ v.location }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Зарплата</label>
+        <input class="form-control" name="salary_range" value="{{ v.salary_range }}" placeholder="300000-450000">
+      </div>
+      {% for field, name in [('employment_type', 'Тип занятости'), ('required_experience', 'Опыт'),
+                             ('required_education', 'Образование')] %}
+        <div class="col-md-3">
+          <label class="form-label">{{ name }}</label>
+          <select class="form-select" name="{{ field }}">
+            <option value="">Не указано</option>
+            {% for c in cats[field] %}
+              <option {% if v[field] == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel panel-pad">
+    <h2 class="h6 mb-3"><span class="step">2</span>Текст вакансии</h2>
+    <div class="row g-3">
+      {% for field, name, rows in [('company_profile', 'О компании', 3), ('description', 'Описание *', 6),
+                                   ('requirements', 'Требования', 4), ('benefits', 'Условия и бонусы', 3)] %}
+        <div class="col-12">
+          <label class="form-label">{{ name }}</label>
+          <textarea class="form-control" name="{{ field }}" rows="{{ rows }}"
+                    {% if field == 'description' %}required{% endif %}>{{ v[field] }}</textarea>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel panel-pad">
+    <h2 class="h6 mb-3"><span class="step">3</span>Дополнительно</h2>
+    <div class="d-flex flex-wrap gap-4">
+      {% for field, name in [('has_company_logo', 'Есть логотип компании'), ('has_questions', 'Есть вопросы к кандидату'),
+                             ('telecommuting', 'Удалённая работа')] %}
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" name="{{ field }}" id="{{ field }}" value="1"
+                 {% if v[field] in ('1', 'on') %}checked{% endif %}>
+          <label class="form-check-label" for="{{ field }}">{{ name }}</label>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <button class="btn btn-brand btn-lg px-4"><i class="bi bi-shield-check me-2"></i>Проверить и опубликовать</button>
+  </div>
+</form>
+{% endblock %}

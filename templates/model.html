@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}О модели{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">О модели</h1>
+<p class="text-muted">
+  Датасет Real or Fake Job Postings (EMSCAD): признаки — флаги «есть/нет», длина текста, тип занятости, опыт,
+  образование и TF-IDF по 1000 словам.
+</p>
+
+<div class="row g-3 mb-4">
+  {% set x = info.metrics['XGBoost'] %}
+  {% for value, label in [(info.rows, 'вакансий в датасете'),
+                          ('%.1f'|format(info.fake / info.rows * 100) ~ '%', 'фейковых (' ~ info.fake ~ ')'),
+                          (info.train ~ ' / ' ~ info.test, 'обучение / тест'),
+                          (info.n_features, 'признаков'),
+                          (x.F1, 'F1 XGBoost'),
+                          (x.Recall, 'Recall: доля найденных фейков')] %}
+    <div class="col-6 col-md-4 col-xl-2"><div class="panel kpi h-100"><b>{{ value }}</b><span>{{ label }}</span></div></div>
+  {% endfor %}
+</div>
+
+<div class="panel panel-pad mb-4">
+  <div class="section-title">Метрики на тестовой выборке (класс «фейк»)</div>
+  <div class="table-responsive">
+    <table class="table table-metrics align-middle mb-3">
+      <thead><tr><th>Модель</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+      <tbody>
+        {% for name, m in info.metrics.items() %}
+          <tr class="{{ 'best' if name == 'XGBoost' }}">
+            <td>{{ name }}{% if name == 'XGBoost' %} <i class="bi bi-trophy-fill ms-1" style="color:#f5b83d"></i>{% endif %}</td>
+            <td>{{ m.Accuracy }}</td><td>{{ m.Precision }}</td><td>{{ m.Recall }}</td><td>{{ m.F1 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="small p-3 rounded-3" style="background: var(--bg)">
+    <i class="bi bi-info-circle me-1" style="color: var(--brand)"></i>
+    Строка «Всегда „живая“» — модель, которая ничего не проверяет. У неё Accuracy {{ info.metrics['Всегда «живая»'].Accuracy }},
+    но она не находит ни одного фейка. Поэтому при дисбалансе классов смотрим Recall, Precision и F1.
+    В XGBoost дисбаланс учтён параметром <code>scale_pos_weight = {{ info.scale_pos_weight }}</code>.
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7"><div class="panel panel-pad h-100"><div class="section-title">Сравнение моделей</div>
+    <img class="chart" src="{{ url_for('static', filename='img/compare.png') }}" alt="Сравнение метрик"></div></div>
+  <div class="col-lg-5"><div class="panel panel-pad h-100"><div class="section-title">Матрицы ошибок</div>
+    <div class="row g-2">
+      <div class="col-6"><img class="chart" src="{{ url_for('static', filename='img/cm_xgb.png') }}" alt="Матрица ошибок XGBoost"></div>
+      <div class="col-6"><img class="chart" src="{{ url_for('static', filename='img/cm_logreg.png') }}" alt="Матрица ошибок логистической регрессии"></div>
+    </div></div></div>
+  <div class="col-12"><div class="panel panel-pad"><div class="section-title">Важность признаков XGBoost</div>
+    <img class="chart" style="max-width:760px" src="{{ url_for('static', filename='img/importance.png') }}" alt="Важность признаков"></div></div>
+</div>
+{% endblock %}

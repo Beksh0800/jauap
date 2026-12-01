@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ v.title }}{% endblock %}
+{% block content %}
+{% set l = level(v.fake_prob) %}
+{% set trust = ((1 - v.fake_prob) * 100)|round|int %}
+{% if request.args.get('new') %}
+  <div class="alert alert-{{ 'success' if v.status == 'published' else 'warning' }} d-flex align-items-center gap-2">
+    <i class="bi {{ 'bi-check-circle' if v.status == 'published' else 'bi-hourglass-split' }} fs-5"></i>
+    {% if v.status == 'published' %}Вакансия опубликована.{% else %}Вакансия отправлена на проверку модератору.{% endif %}
+  </div>
+{% endif %}
+
+<a href="{{ url_for('index') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Все вакансии</a>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-8">
+    <div class="panel panel-pad vacancy-text">
+      <h1 class="h3 mb-2">{{ v.title }}</h1>
+      <div class="meta mb-1">
+        {% if v.company %}<span><i class="bi bi-building"></i>{{ v.company }}</span>{% endif %}
+        <span><i class="bi bi-geo-alt"></i>{{ v.location or 'Город не указан' }}</span>
+        {% if v.employment_type %}<span><i class="bi bi-clock"></i>{{ v.employment_type }}</span>{% endif %}
+        {% if v.required_experience %}<span><i class="bi bi-person-workspace"></i>{{ v.required_experience }}</span>{% endif %}
+        {% if v.salary_range %}<span><i class="bi bi-cash"></i>{{ v.salary_range }}</span>{% endif %}
+      </div>
+      {% for field, name in [('company_profile', 'О компании'), ('description', 'Описание'),
+                             ('requirements', 'Требования'), ('benefits', 'Условия')] %}
+        {% if v[field] %}
+          <h2>{{ name }}</h2>
+          <p class="text-pre mb-0">{{ v[field]|unescape }}</p>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel panel-pad position-sticky" style="top:1rem">
+      <div class="section-title">Индекс доверия</div>
+      <div class="trust-ring c-{{ l.color }}" style="--p: {{ trust }}">
+        <div><div><b>{{ trust }}%</b><br><small>доверие</small></div></div>
+      </div>
+      <div class="text-center mt-3">
+        <span class="trust-pill trust-{{ l.color }}">{{ l.text }}</span>
+        <p class="small text-muted mt-2 mb-0">Вероятность фейка по модели: {{ '%.2f'|format(v.fake_prob) }}</p>
+      </div>
+
+      <hr class="my-4">
+      <div class="section-title">Почему модель так решила</div>
+      {% for r in reasons %}
+        <div class="reason">
+          <div class="d-flex justify-content-between small mb-1 gap-2">
+            <span>{{ r.label }}</span>
+            <span class="fw-semibold text-nowrap" style="color: var(--{{ 'bad' if r.value > 0 else 'ok' }})">{{ '→ фейк' if r.value > 0 else '→ живая' }}</span>
+          </div>
+          <div class="reason-track">
+            <div class="reason-bar" style="background: var(--{{ 'bad' if r.value > 0 else 'ok' }}); width: {{ [r.value|abs * 25, 100]|min }}%"></div>
+          </div>
+        </div>
+      {% else %}
+        <p class="small text-muted">Сильных признаков не найдено.</p>
+      {% endfor %}
+      <p class="small text-muted mb-0 mt-3">Красное подталкивает к «фейку», зелёное — к «живой». Длина полосы — сила влияния (SHAP).</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

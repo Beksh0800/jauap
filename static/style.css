@@ -1,0 +1,112 @@
+/* Жауап — оформление поверх Bootstrap 5 */
+:root {
+  --brand: #0b6e63;
+  --brand-dark: #08524a;
+  --brand-soft: #e3f2ef;
+  --ink: #12302c;
+  --muted: #5d6f6c;
+  --bg: #f4f7f6;
+  --line: #dde6e4;
+  --ok: #1f8a4c;
+  --warn: #c98a06;
+  --bad: #c2362f;
+  --bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --bs-body-color: var(--ink);
+  --bs-link-color-rgb: 11, 110, 99;
+  --bs-link-hover-color-rgb: 8, 82, 74;
+}
+body { background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 700; letter-spacing: -.01em; }
+.text-muted { color: var(--muted) !important; }
+
+/* Шапка */
+.topbar { background: var(--brand); box-shadow: 0 2px 12px rgba(8, 82, 74, .25); }
+.topbar .navbar-brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; font-size: 1.35rem; }
+.logo-mark { width: 34px; height: 34px; border-radius: 10px; background: #fff; color: var(--brand);
+  display: grid; place-items: center; font-weight: 900; font-size: 1.15rem; }
+.topbar .nav-link { color: rgba(255, 255, 255, .8); font-weight: 500; border-radius: 10px; padding: .45rem .85rem !important; }
+.topbar .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+.topbar .nav-link.active { color: var(--brand); background: #fff; }
+.nav-count { font-size: .72rem; background: #f5b83d; color: #3b2a00; border-radius: 999px; padding: .1rem .45rem; margin-left: .25rem; font-weight: 700; }
+
+/* Кнопки */
+.btn-brand { background: var(--brand); color: #fff; border: 0; font-weight: 600; }
+.btn-brand:hover, .btn-brand:focus { background: var(--brand-dark); color: #fff; }
+.btn-soft { background: var(--brand-soft); color: var(--brand-dark); border: 0; font-weight: 600; }
+.btn-soft:hover { background: #cfe9e4; color: var(--brand-dark); }
+
+/* Карточки */
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(18, 48, 44, .04); }
+.panel-pad { padding: 1.5rem; }
+.section-title { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin-bottom: .75rem; }
+
+/* Главная: шапка с цифрами */
+.hero { background: linear-gradient(135deg, #0b6e63 0%, #0e8a7b 100%); color: #fff; border-radius: 22px; padding: 2rem; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255, 255, 255, .07); }
+.hero h1 { font-size: 2rem; }
+.hero p { color: rgba(255, 255, 255, .85); max-width: 640px; }
+.hero .search { background: #fff; border-radius: 14px; padding: .35rem; display: flex; gap: .35rem; max-width: 560px; }
+.hero .search input { border: 0; box-shadow: none !important; }
+.stat { background: rgba(255, 255, 255, .12); border-radius: 14px; padding: .8rem 1rem; min-width: 130px; }
+.stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.stat span { font-size: .82rem; color: rgba(255, 255, 255, .8); }
+
+/* Лента вакансий */
+.vacancy-card { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--line);
+  border-radius: 16px; color: var(--ink); text-decoration: none; transition: box-shadow .15s, transform .15s, border-color .15s; }
+.vacancy-card:hover { box-shadow: 0 .5rem 1.25rem rgba(18, 48, 44, .08); transform: translateY(-1px); border-color: #c5d8d4; color: var(--ink); }
+.vacancy-icon { width: 46px; height: 46px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-size: 1.3rem; flex-shrink: 0; }
+.vacancy-card h2 { font-size: 1.02rem; margin: 0 0 .2rem; }
+.meta { font-size: .86rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.meta i { margin-right: .25rem; }
+
+/* Индекс доверия */
+.trust-pill { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; font-size: .85rem; padding: .35rem .7rem; border-radius: 999px; white-space: nowrap; }
+.trust-success { background: #e2f4e9; color: var(--ok); }
+.trust-warning { background: #fdf1d6; color: #8a5d00; }
+.trust-danger { background: #fbe3e1; color: var(--bad); }
+.trust-ring { --p: 50; --c: var(--ok); width: 150px; height: 150px; border-radius: 50%; margin: 0 auto;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), #e8eeed 0); display: grid; place-items: center; }
+.trust-ring > div { width: 118px; height: 118px; border-radius: 50%; background: #fff; display: grid; place-items: center; text-align: center; }
+.trust-ring b { font-size: 2.1rem; line-height: 1; }
+.trust-ring small { color: var(--muted); font-size: .75rem; }
+.c-success { --c: var(--ok); color: var(--ok); }
+.c-warning { --c: var(--warn); color: var(--warn); }
+.c-danger { --c: var(--bad); color: var(--bad); }
+
+/* Причины решения */
+.reason { margin-bottom: .8rem; }
+.reason-track { height: 8px; border-radius: 4px; background: #edf1f0; overflow: hidden; }
+.reason-bar { height: 100%; border-radius: 4px; }
+.text-pre { white-space: pre-line; overflow-wrap: anywhere; }
+.vacancy-text h2 { font-size: 1rem; margin-top: 1.5rem; color: var(--brand-dark); }
+
+/* Форма */
+.form-label { font-weight: 600; font-size: .9rem; }
+.form-control, .form-select { border-radius: 10px; border-color: #cfdcd9; }
+.form-control:focus, .form-select:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(11, 110, 99, .15); }
+.form-check-input:checked { background-color: var(--brand); border-color: var(--brand); }
+.step { width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: .85rem; margin-right: .5rem; }
+
+/* Модерация */
+.prob-track { width: 120px; height: 8px; border-radius: 4px; background: #edf1f0; overflow: hidden; }
+.prob-bar { height: 100%; }
+
+/* О модели */
+.kpi { padding: 1.1rem 1.25rem; }
+.kpi b { display: block; font-size: 1.9rem; line-height: 1.1; color: var(--brand-dark); }
+.kpi span { color: var(--muted); font-size: .88rem; }
+.table-metrics th { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.table-metrics .best td { background: var(--brand-soft); font-weight: 700; }
+img.chart { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+footer { color: var(--muted); font-size: .85rem; }
+
+@media (max-width: 575px) {
+  .hero { padding: 1.4rem; }
+  .hero h1 { font-size: 1.5rem; }
+  .vacancy-card { align-items: flex-start; flex-wrap: wrap; }
+  .vacancy-icon { display: none; }
+  .topbar .nav-link { padding: .35rem .55rem !important; font-size: .9rem; }
+}
