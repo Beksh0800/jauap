@@ -1,11 +1,11 @@
 // Небольшие компоненты для показа решения модели. Используются на нескольких страницах.
-import { pct } from '../api'
+import { pct, prob as probText } from '../api'
 
 // Метка уровня: «Живая» / «Нужна проверка» / «Похожа на фейк»
 export function LevelBadge({ level, prob }) {
   return (
     <span className={`badge ${level.code}`}>
-      {level.text}{prob !== undefined && <span className="badge-num">{pct(prob)}</span>}
+      {level.text}{prob !== undefined && <span className="badge-num">{probText(prob)}</span>}
     </span>
   )
 }

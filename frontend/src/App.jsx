@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard.jsx'
 import Feed from './pages/Feed.jsx'
 import Login from './pages/Login.jsx'
 import Queue from './pages/Queue.jsx'
+import VacancyPage from './pages/VacancyPage.jsx'
 
 const ROLE_NAMES = { moderator: 'модератор', employer: 'работодатель', seeker: 'соискатель' }
 
@@ -41,6 +42,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Feed />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/vacancy/:id" element={<VacancyPage />} />
           <Route path="/moderation" element={<RequireRole role="moderator"><Dashboard /></RequireRole>} />
           <Route path="/moderation/queue" element={<RequireRole role="moderator"><Queue /></RequireRole>} />
           <Route path="*" element={<p className="pad">Такой страницы нет. <Link to="/">К вакансиям</Link></p>} />

@@ -44,8 +44,8 @@ class Predictor:
         prob = float(model.predict_proba(X)[0, 1])
         contrib = model.get_booster().predict(DMatrix(X), pred_contribs=True)[0][:-1]
         order = np.argsort(-np.abs(contrib))[:top]
-        reasons = [{"label": feature_label(self.bundle["feature_names"][i]),
-                    "value": round(float(contrib[i]), 3)}
+        names, row = self.bundle["feature_names"], X[0].toarray()[0]
+        reasons = [{"label": describe(names[i], row[i]), "value": round(float(contrib[i]), 3)}
                    for i in order if abs(contrib[i]) > 0.01]
         return prob, reasons
 
@@ -58,6 +58,19 @@ class Predictor:
         if prob >= self.review_from:
             return {"code": "review", "text": "Нужна проверка"}
         return {"code": "live", "text": "Живая"}
+
+
+def describe(name: str, value: float) -> str:
+    """Признак вместе с его значением в этой вакансии: «Описание компании: нет»,
+    «Слово «free» есть в тексте». Важно и отсутствие признака: модель учитывает и его."""
+    if name.startswith("word:"):
+        return f"Слово «{name[5:]}» " + ("есть в тексте" if value else "отсутствует в тексте")
+    label = feature_label(name)
+    if name.endswith("_words"):
+        return f"{label}: {int(value)}"
+    if "=" in name:  # one-hot: тип занятости, опыт, образование
+        return label if value else f"{label} — не указано"
+    return f"{label}: {'есть' if value else 'нет'}"
 
 
 @cache

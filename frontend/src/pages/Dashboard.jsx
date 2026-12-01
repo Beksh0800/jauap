@@ -2,7 +2,7 @@
 // и где нужен человек (очередь и «призрачные» вакансии).
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { api, pct, plain } from '../api'
+import { api, pct, plain, prob } from '../api'
 import Flow from '../components/Flow.jsx'
 import Histogram from '../components/Histogram.jsx'
 import { ProbBar } from '../components/Trust.jsx'
@@ -81,10 +81,10 @@ export default function Dashboard() {
                 {data.top_suspicious.map(v => (
                   <li key={v.id}>
                     <div className="grow">
-                      <b>{plain(v.title)}</b>
+                      <Link to={`/vacancy/${v.id}`} className="item-title">{plain(v.title)}</Link>
                       <ProbBar prob={v.fake_prob} code={v.level.code} />
                     </div>
-                    <span className="num">{pct(v.fake_prob)}</span>
+                    <span className="num">{prob(v.fake_prob)}</span>
                   </li>
                 ))}
               </ul>}
@@ -127,10 +127,10 @@ function Ghosts({ ghosts, days, onChange }) {
             {ghosts.map(g => (
               <li key={g.id}>
                 <div className="grow">
-                  <b>{plain(g.title)}</b>
+                  <Link to={`/vacancy/${g.id}`} className="item-title">{plain(g.title)}</Link>
                   <span className="muted">{g.company}</span>
                 </div>
-                <span>{g.waiting} без ответа, {g.days} дн.</span>
+                <span className="small">{g.waiting} без ответа, {g.days} дн.</span>
                 <button className="btn ghost danger" disabled={busy === g.id}
                         onClick={() => takeDown(g)}>
                   Снять с публикации

@@ -111,3 +111,12 @@ def test_ghost_vacancy(app, employer, seeker, moderator):
 
 def test_dashboard_only_for_moderator(employer):
     assert employer.get("/api/moderation/dashboard").status_code == 403
+
+
+def test_vacancy_card_details(employer, other_employer, moderator):
+    vid = create(employer, REAL)["id"]
+    own = employer.get(f"/api/vacancies/{vid}").get_json()
+    assert own["is_owner"] and own["applications_count"] == 0
+    assert own["employer"]["company"] == "Test Co" and own["thresholds"]["review_from"] == 0.3
+    other = other_employer.get(f"/api/vacancies/{vid}").get_json()
+    assert not other["is_owner"] and "applications_count" not in other

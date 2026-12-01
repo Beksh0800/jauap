@@ -1,8 +1,8 @@
 // Лента опубликованных вакансий с поиском, сортировкой и страницами.
 // (Карточка вакансии и кабинеты соискателя/работодателя — следующий этап.)
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { api, plain } from '../api'
+import { Link, useSearchParams } from 'react-router'
+import { api, place, plain } from '../api'
 import { LevelBadge } from '../components/Trust.jsx'
 
 export default function Feed() {
@@ -48,11 +48,11 @@ export default function Feed() {
           {data.items.map(v => (
             <li key={v.id} className="item">
               <div className="item-head">
-                <b>{plain(v.title)}</b>
+                <Link to={`/vacancy/${v.id}`} className="item-title">{plain(v.title)}</Link>
                 <LevelBadge level={v.level} />
               </div>
               <p className="muted small">
-                {[v.company, plain(v.location), v.employment_type,
+                {[v.company, place(v.location), v.employment_type,
                   v.telecommuting && 'удалённо'].filter(Boolean).join(', ')}
               </p>
             </li>

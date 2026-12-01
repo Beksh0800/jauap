@@ -41,3 +41,15 @@ export function plain(text) {
 
 export const pct = (x, digits = 0) =>
   x === null || x === undefined ? '—' : `${(x * 100).toFixed(digits).replace('.', ',')} %`
+
+// Вероятность для показа: 0.999 не округляем до «100 %», ведь модель не бывает уверена на 100
+export const prob = x => {
+  if (x > 0.99 && x < 1) return pct(Math.min(x, 0.999), 1)
+  if (x < 0.01) return 'меньше 1 %'
+  return pct(x)
+}
+
+// «US, CA, , Bakersfield» → «US, CA, Bakersfield»
+export const place = loc => plain(loc).split(',').map(s => s.trim()).filter(Boolean).join(', ')
+
+export const date = iso => (iso ? new Date(iso).toLocaleDateString('ru-RU') : '')

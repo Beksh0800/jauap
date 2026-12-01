@@ -56,7 +56,12 @@ def list_vacancies():
 def get_vacancy(vid):
     v = visible_vacancy(vid)
     data = vacancy_json(v, full=True)
+    data["employer"] = {"name": v.employer.name, "company": v.employer.company} if v.employer else None
+    data["thresholds"] = {"review_from": predictor().review_from, "fake_from": predictor().fake_from}
     user = current_user()
+    data["is_owner"] = bool(user and user.id == v.employer_id)
+    if user and (data["is_owner"] or user.role == "moderator"):
+        data["applications_count"] = len(v.applications)
     if user and user.role == "seeker":
         data["my_application"] = next(
             (a.to_dict() for a in v.applications if a.seeker_id == user.id), None)
