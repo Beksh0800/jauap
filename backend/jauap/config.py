@@ -19,6 +19,7 @@ class Config:
     # от 0.7 — «похожа на фейк»
     REVIEW_FROM = 0.3
     FAKE_FROM = 0.7
+    GHOST_DAYS = 7  # «призрачная» вакансия: на отклики не отвечают дольше 7 дней
 
     # Cookie сессии: недоступна из JS (HttpOnly) и не уходит с чужих сайтов (SameSite)
     SESSION_COOKIE_HTTPONLY = True

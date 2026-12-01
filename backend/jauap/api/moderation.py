@@ -1,11 +1,12 @@
 """Модерация: подозрительные вакансии (вероятность фейка ≥ 0.3) проверяет человек."""
-from flask import Blueprint, abort, jsonify, request
+from flask import Blueprint, abort, current_app, jsonify, request
 
+from ..dashboard import ghost_vacancies, model_effectiveness
 from ..extensions import db
 from ..models import Vacancy, now
 from ..security import login_required
 from ..validation import ValidationError, clean, json_body
-from .common import vacancy_json
+from .common import predictor, vacancy_json
 
 bp = Blueprint("moderation", __name__, url_prefix="/moderation")
 
@@ -20,6 +21,22 @@ def queue():
     order = Vacancy.fake_prob.desc() if status == "review" else Vacancy.moderated_at.desc()
     rows = Vacancy.query.filter_by(status=status).order_by(order).limit(200)
     return jsonify([vacancy_json(v) for v in rows])
+
+
+@bp.get("/dashboard")
+@login_required("moderator")
+def dashboard():
+    """Сводка для модератора: что модель сделала сама и насколько она права на практике."""
+    cfg = current_app.config
+    info = predictor().info
+    return jsonify(
+        model=model_effectiveness(cfg["REVIEW_FROM"], cfg["FAKE_FROM"]),
+        test_metrics=info["metrics"]["XGBoost"],   # для сравнения: как модель вела себя на тесте
+        thresholds={"review_from": cfg["REVIEW_FROM"], "fake_from": cfg["FAKE_FROM"]},
+        ghost_days=cfg["GHOST_DAYS"],
+        ghosts=ghost_vacancies(cfg["GHOST_DAYS"]),
+        top_suspicious=[vacancy_json(v) for v in Vacancy.query.filter_by(status="review")
+                        .order_by(Vacancy.fake_prob.desc()).limit(5)])
 
 
 @bp.patch("/<int:vid>")

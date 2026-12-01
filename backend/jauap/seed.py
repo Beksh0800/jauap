@@ -1,17 +1,24 @@
-"""Демо-данные: `flask --app run seed` — пользователи трёх ролей и вакансии из тестовой выборки."""
+"""Демо-данные: `flask --app run seed` — пользователи трёх ролей, вакансии из тестовой выборки
+(модель их не видела при обучении), часть уже разобрана модератором, есть отклики."""
+import random
+from datetime import timedelta
+
 import click
 from flask import current_app
 
 from .extensions import db
 from .ml.predictor import load_test_rows, row_to_vacancy
-from .models import Application, User, Vacancy
+from .models import Application, User, Vacancy, now
 
 DEMO_PASSWORD = "demo12345"  # только для локальной демонстрации
 DEMO_USERS = [
     ("moderator@jauap.kz", "Модератор Айгерим", "moderator", ""),
     ("employer@jauap.kz", "Ержан (HR)", "employer", "Demo Company"),
+    ("employer2@jauap.kz", "Сауле (HR)", "employer", "Steppe Logistics"),
     ("seeker@jauap.kz", "Дана", "seeker", ""),
+    ("seeker2@jauap.kz", "Арман", "seeker", ""),
 ]
+N_REAL, N_FAKE = 90, 20
 
 
 def register_commands(app):
@@ -24,34 +31,74 @@ def register_commands(app):
         if User.query.first():
             click.echo("База уже заполнена. Для пересоздания: flask --app run seed --reset")
             return
-        users = {}
+        rnd = random.Random(7)
+        users = []
         for email, name, role, company in DEMO_USERS:
             u = User(email=email, name=name, role=role, company=company)
             u.set_password(DEMO_PASSWORD)
-            db.session.add(u)
-            users[role] = u
+            users.append(u)
+        db.session.add_all(users)
         db.session.flush()
+        employers = [u for u in users if u.role == "employer"]
+        seekers = [u for u in users if u.role == "seeker"]
 
         cfg = current_app.config
         rows = load_test_rows(cfg["DATA_CSV"], cfg["MODEL_DIR"] / "test_ids.json")
-        sample = (rows[rows.fraudulent == 0].sample(24, random_state=1),
-                  rows[rows.fraudulent == 1].sample(8, random_state=1))
+        sample = (rows[rows.fraudulent == 0].sample(N_REAL, random_state=1),
+                  rows[rows.fraudulent == 1].sample(N_FAKE, random_state=1))
         predictor = current_app.extensions["predictor"]
+
         vacancies = []
         for part in sample:
             for _, row in part.iterrows():
                 data = row_to_vacancy(row)
                 prob, reasons = predictor.analyze(data)
-                data["company"] = users["employer"].company
-                vacancies.append(Vacancy(**data, employer_id=users["employer"].id,
-                                         fake_prob=prob, reasons=reasons,
-                                         status=predictor.status_for(prob)))
+                employer = rnd.choice(employers)
+                data["company"] = employer.company
+                status = predictor.status_for(prob)
+                v = Vacancy(**data, employer_id=employer.id, fake_prob=prob, reasons=reasons,
+                            status=status, flagged=status == "review",
+                            created_at=now() - timedelta(days=rnd.randint(0, 30),
+                                                         hours=rnd.randint(0, 23)))
+                v.is_fake_truth = bool(row["fraudulent"])  # настоящая метка, в базу не пишется
+                vacancies.append(v)
+        rnd.shuffle(vacancies)
+
+        # Модератор уже разобрал 2/3 очереди. Решение = настоящая метка датасета:
+        # в жизни именно человек устанавливает истину, с ней и сравниваем модель.
+        flagged = [v for v in vacancies if v.flagged]
+        for v in flagged[: len(flagged) * 2 // 3]:
+            moderate(v, v.is_fake_truth, rnd)
+        # Фейки, которые модель пропустила, «снимаются по жалобам» — это пропуски модели
+        for v in vacancies:
+            if not v.flagged and v.is_fake_truth:
+                moderate(v, True, rnd, comment="Снята по жалобам соискателей")
+
         db.session.add_all(vacancies)
         db.session.flush()
 
+        # Отклики: часть с ответом, часть без ответа больше 7 дней («призрачные» вакансии)
         live = [v for v in vacancies if v.is_live]
-        db.session.add(Application(vacancy_id=live[0].id, seeker_id=users["seeker"].id,
-                                   cover_letter="Здравствуйте! Хочу на эту позицию."))
+        for v in rnd.sample(live, 14):
+            for seeker in rnd.sample(seekers, rnd.randint(1, 2)):
+                days = rnd.randint(1, 20)
+                a = Application(vacancy_id=v.id, seeker_id=seeker.id,
+                                cover_letter="Здравствуйте! Хочу на эту позицию.",
+                                created_at=now() - timedelta(days=days))
+                if rnd.random() < 0.5:
+                    a.status = rnd.choice(["invited", "declined"])
+                    a.reply = ("Приглашаем на собеседование" if a.status == "invited"
+                               else "Спасибо, но мы выбрали другого кандидата")
+                    a.replied_at = a.created_at + timedelta(days=rnd.randint(0, min(days, 3)))
+                db.session.add(a)
         db.session.commit()
-        click.echo(f"Готово: {len(vacancies)} вакансий, {len(live)} опубликовано. "
+        click.echo(f"Готово: {len(vacancies)} вакансий, {len(live)} опубликовано, "
+                   f"{len(flagged)} отправлено моделью на проверку. "
                    f"Пароль всех демо-пользователей: {DEMO_PASSWORD}")
+
+
+def moderate(v, is_fake, rnd, comment=None):
+    v.status = "rejected" if is_fake else "approved"
+    v.moderator_comment = comment or ("Признаки мошенничества: нет данных о компании, "
+                                      "обещания лёгкого заработка" if is_fake else "")
+    v.moderated_at = v.created_at + timedelta(hours=rnd.randint(1, 30))

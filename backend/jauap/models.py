@@ -61,6 +61,9 @@ class Vacancy(db.Model):
     # Результат модели считается один раз при создании и хранится в базе
     fake_prob = db.Column(db.Float, nullable=False)
     reasons = db.Column(db.JSON, default=list)
+    # True — модель сама отправила вакансию модератору (вероятность ≥ порога).
+    # Нужно для оценки модели на практике: сравниваем её решение с решением человека.
+    flagged = db.Column(db.Boolean, default=False, nullable=False)
 
     status = db.Column(db.String(20), nullable=False, index=True)
     moderator_comment = db.Column(db.String(500), default="")
@@ -89,11 +92,13 @@ class Vacancy(db.Model):
              "location": self.location, "salary_range": self.salary_range,
              "employment_type": self.employment_type, "telecommuting": self.telecommuting,
              "fake_prob": round(self.fake_prob, 3), "status": self.status,
+             "flagged": self.flagged,
              "created_at": self.created_at.isoformat() if self.created_at else None}
         if full:
             d.update({f: getattr(self, f) for f in self.TEXT_FIELDS + self.FLAG_FIELDS})
             d.update(reasons=self.reasons or [], moderator_comment=self.moderator_comment,
-                     employer_id=self.employer_id)
+                     employer_id=self.employer_id,
+                     moderated_at=self.moderated_at.isoformat() if self.moderated_at else None)
         return d
 
 

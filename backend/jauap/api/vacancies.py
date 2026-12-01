@@ -70,8 +70,9 @@ def create_vacancy():
     if not data["company"]:
         data["company"] = current_user().company or ""
     prob, reasons = predictor().analyze(data)
+    status = predictor().status_for(prob)
     v = Vacancy(**data, employer_id=current_user().id, fake_prob=prob, reasons=reasons,
-                status=predictor().status_for(prob))
+                status=status, flagged=status == "review")
     db.session.add(v)
     db.session.commit()
     return jsonify(vacancy_json(v, full=True)), 201

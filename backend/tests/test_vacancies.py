@@ -77,3 +77,37 @@ def test_moderation_only_for_moderator(employer):
 def test_stats(client):
     data = client.get("/api/stats").get_json()
     assert data["model"]["metrics"]["XGBoost"]["F1"] > 0.8
+
+
+def test_dashboard_counts_model_decisions(employer, moderator, seeker):
+    real = create(employer, REAL)
+    fake1, fake2 = create(employer, FAKE), create(employer, {**FAKE, "title": "Easy money"})
+    moderator.patch(f"/api/moderation/{fake1['id']}", json={"decision": "rejected", "comment": "фейк"})
+    moderator.patch(f"/api/moderation/{fake2['id']}", json={"decision": "approved"})
+    # Модель пропустила вакансию, модератор снял её сам — это пропуск модели
+    moderator.patch(f"/api/moderation/{real['id']}", json={"decision": "rejected", "comment": "жалоба"})
+
+    m = moderator.get("/api/moderation/dashboard").get_json()["model"]
+    assert (m["checked"], m["flagged"], m["auto_published"]) == (3, 2, 1)
+    assert (m["confirmed"], m["false_alarms"], m["missed"]) == (1, 1, 1)
+    assert m["precision"] == 0.5 and sum(m["histogram"]) == 3
+
+
+def test_ghost_vacancy(app, employer, seeker, moderator):
+    from datetime import timedelta
+    from jauap.extensions import db
+    from jauap.models import Application, now
+    vid = create(employer, REAL)["id"]
+    aid = seeker.post(f"/api/vacancies/{vid}/applications", json={}).get_json()["id"]
+    assert moderator.get("/api/moderation/dashboard").get_json()["ghosts"] == []
+    with app.app_context():  # отклик «отправлен» 10 дней назад и до сих пор без ответа
+        db.session.get(Application, aid).created_at = now() - timedelta(days=10)
+        db.session.commit()
+    ghosts = moderator.get("/api/moderation/dashboard").get_json()["ghosts"]
+    assert ghosts[0]["id"] == vid and ghosts[0]["days"] == 10
+    employer.patch(f"/api/applications/{aid}", json={"status": "declined", "reply": "Нет"})
+    assert moderator.get("/api/moderation/dashboard").get_json()["ghosts"] == []
+
+
+def test_dashboard_only_for_moderator(employer):
+    assert employer.get("/api/moderation/dashboard").status_code == 403
