@@ -245,3 +245,42 @@ label { display: flex; flex-direction: column; gap: .3rem; font-weight: 500; }
 .app-status.declined { color: var(--fake); }
 .app-status.sent { color: var(--review); }
 .list li.app { align-items: flex-start; }
+
+/* Формы кабинета */
+.field small { font-weight: 400; }
+.field.has-error input, .field.has-error textarea, .field.has-error select { border-color: var(--fake); }
+.two, .three { display: grid; gap: .75rem; }
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .two, .three { grid-template-columns: minmax(0, 1fr); } }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 500; margin-bottom: .4rem; padding: 0; }
+.checks label, .role-pick label { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; padding: .2rem 0; }
+.checks input, .role-pick input { width: auto; }
+
+/* Новая вакансия: форма слева, живая проверка справа и «прилипает» при прокрутке */
+.new-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.live-check { position: sticky; top: 1rem; }
+.verdict { font-weight: 600; margin: .75rem 0 0; }
+.verdict.live { color: var(--live); }
+.verdict.review, .verdict.fake { color: #8A5A12; }
+.live-check .reasons li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.live-check .reasons .hint { display: none; }
+@media (max-width: 860px) {
+  .new-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-check { position: static; order: -1; }   /* на телефоне проверка над формой */
+}
+
+/* Кабинеты */
+.warn { background: var(--review-bg); border-radius: var(--radius-sm); padding: .75rem 1rem; color: #6B4510; }
+.banner { border-radius: var(--radius-sm); padding: .75rem 1rem; margin: 1rem 0 0; font-weight: 500; }
+.banner.ok { background: var(--live-bg); color: var(--live); }
+.banner.wait { background: var(--review-bg); color: #6B4510; }
+.my-row { margin-top: .75rem; }
+.my-row > span { flex: 1; }
+.need-reply { color: var(--fake); font-weight: 600; }
+.status-text.rejected { color: var(--fake); }
+.status-text.review { color: #8A5A12; }
+.truth { font-size: .875rem; border-radius: var(--radius-sm); padding: .5rem .75rem; margin: .75rem 0 0; }
+.truth.right { background: var(--live-bg); color: #1A5E40; }
+.truth.wrong { background: var(--fake-bg); color: #8E2A21; }

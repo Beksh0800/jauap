@@ -135,4 +135,5 @@ def example(kind):
         abort(404, "Файл датасета не найден (data/fake_job_postings.csv)")
     rows = load_test_rows(cfg["DATA_CSV"], cfg["MODEL_DIR"] / "test_ids.json")
     row = rows[rows.fraudulent == (kind == "fake")].sample(1).iloc[0]
-    return jsonify(row_to_vacancy(row))
+    # vacancy — поля для формы; label — настоящая метка из датасета, чтобы сравнить с моделью
+    return jsonify(vacancy=row_to_vacancy(row), label=kind)

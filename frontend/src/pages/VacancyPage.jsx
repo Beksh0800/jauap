@@ -1,7 +1,7 @@
 // Страница вакансии: текст, решение модели и почему, история проверки,
 // и действия для каждой роли (модератор решает, соискатель откликается, работодатель отвечает).
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api, date, pct, place, plain, prob } from '../api'
 import { useAuth } from '../auth.jsx'
 import ModerationActions from '../components/ModerationActions.jsx'
@@ -18,6 +18,7 @@ export default function VacancyPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const justCreated = useLocation().state?.created  // пришли сюда сразу после публикации
   const [v, setV] = useState(null)
   const [error, setError] = useState('')
 
@@ -34,6 +35,14 @@ export default function VacancyPage() {
   return (
     <article className="vacancy">
       <button className="back" onClick={() => navigate(-1)}>Назад</button>
+
+      {justCreated && (
+        <p className={`banner ${live ? 'ok' : 'wait'}`} role="status">
+          {live
+            ? 'Вакансия опубликована и уже видна в ленте.'
+            : 'Вакансия отправлена модератору. Она появится в ленте после проверки.'}
+        </p>
+      )}
 
       <header className="v-head">
         <h1 className="v-title">{plain(v.title)}</h1>

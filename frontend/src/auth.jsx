@@ -23,13 +23,19 @@ export function AuthProvider({ children }) {
     return u
   }
 
+  const register = async data => {
+    const u = await api('/auth/register', { method: 'POST', body: data })
+    setUser(u)
+    return u
+  }
+
   const logout = async () => {
     await api('/auth/logout', { method: 'POST', body: {} })
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )
@@ -46,4 +52,4 @@ export function RequireRole({ role, children }) {
   return children
 }
 
-export const HOME_BY_ROLE = { moderator: '/moderation', employer: '/', seeker: '/' }
+export const HOME_BY_ROLE = { moderator: '/moderation', employer: '/employer', seeker: '/' }

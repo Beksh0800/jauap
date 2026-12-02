@@ -120,3 +120,10 @@ def test_vacancy_card_details(employer, other_employer, moderator):
     assert own["employer"]["company"] == "Test Co" and own["thresholds"]["review_from"] == 0.3
     other = other_employer.get(f"/api/vacancies/{vid}").get_json()
     assert not other["is_owner"] and "applications_count" not in other
+
+
+def test_example_has_true_label(employer, app):
+    if not app.config["DATA_CSV"].exists():
+        return  # датасета может не быть (например, в CI)
+    data = employer.get("/api/examples/fake").get_json()
+    assert data["label"] == "fake" and data["vacancy"]["description"]
