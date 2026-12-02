@@ -284,3 +284,4 @@ legend { font-weight: 500; margin-bottom: .4rem; padding: 0; }
 .truth { font-size: .875rem; border-radius: var(--radius-sm); padding: .5rem .75rem; margin: .75rem 0 0; }
 .truth.right { background: var(--live-bg); color: #1A5E40; }
 .truth.wrong { background: var(--fake-bg); color: #8E2A21; }
+.tip { font-size: .875rem; background: #E6F0F8; color: #0B4A7A; border-radius: var(--radius-sm); padding: .5rem .75rem; margin: .75rem 0 0; }

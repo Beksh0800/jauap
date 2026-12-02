@@ -159,13 +159,16 @@ export default function NewVacancy() {
           <button className="btn primary" disabled={busy}>{busy ? 'Публикуем…' : 'Опубликовать'}</button>
         </form>
 
-        <LiveCheck ready={ready} check={check} checking={checking} exampleLabel={exampleLabel} />
+        <LiveCheck ready={ready} check={check} checking={checking} exampleLabel={exampleLabel}
+                   noProfile={!form.company_profile.trim()} />
       </div>
     </>
   )
 }
 
-function LiveCheck({ ready, check, checking, exampleLabel }) {
+const LANGUAGES = { ru: 'русском', kk: 'казахском' }
+
+function LiveCheck({ ready, check, checking, exampleLabel, noProfile }) {
   let body
   if (!ready) {
     body = <p className="muted">Заполните название и описание — модель оценит вакансию, пока вы пишете.</p>
@@ -183,6 +186,18 @@ function LiveCheck({ ready, check, checking, exampleLabel }) {
         {code === 'live' ? 'Появится в ленте сразу после публикации' : 'Перед публикацией вакансию проверит модератор'}
       </p>
       {exampleLabel && !checking && <ExampleTruth label={exampleLabel} code={code} />}
+      {LANGUAGES[check.text?.language] && (
+        <p className="muted small">
+          Текст на {LANGUAGES[check.text.language]}: модель обучена на английских вакансиях,
+          поэтому слова сопоставляются с её словарём. Распознано слов: {check.text.matched}.
+        </p>
+      )}
+      {code !== 'live' && noProfile && (
+        <p className="tip">
+          Добавьте пару предложений в поле «О компании». У мошеннических вакансий его почти
+          никогда нет, поэтому без него модель относится к вакансии строже.
+        </p>
+      )}
       <h3>Что влияет сильнее всего</h3>
       <Reasons reasons={check.reasons} />
     </>

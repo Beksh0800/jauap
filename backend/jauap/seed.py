@@ -52,7 +52,7 @@ def register_commands(app):
         for part in sample:
             for _, row in part.iterrows():
                 data = row_to_vacancy(row)
-                prob, reasons = predictor.analyze(data)
+                prob, reasons, _ = predictor.analyze(data)
                 employer = rnd.choice(employers)
                 data["company"] = employer.company
                 status = predictor.status_for(prob)

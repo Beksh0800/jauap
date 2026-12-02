@@ -10,6 +10,7 @@ from scipy.sparse import csr_matrix, hstack
 from xgboost import DMatrix
 
 from .features import CATEGORIES, feature_label, meta_features, text_of
+from .lexicon import bridge
 
 FLAGS = ("has_company_logo", "has_questions", "telecommuting")
 FIELDS = ("title", "company", "location", "salary_range", "company_profile", "description",
@@ -34,20 +35,24 @@ class Predictor:
             row[f] = row[f] or None
         df = pd.DataFrame([row])
         meta = meta_features(df).reindex(columns=self.bundle["meta_columns"], fill_value=0)
-        return hstack([csr_matrix(meta.values.astype(float)),
-                       self.bundle["vectorizer"].transform(text_of(df))]).tocsr()
+        # Русский/казахский текст переводится в слова модели через словарь (см. lexicon.py)
+        text, found, language = bridge(text_of(df).iloc[0])
+        X = hstack([csr_matrix(meta.values.astype(float)),
+                    self.bundle["vectorizer"].transform([text])]).tocsr()
+        return X, found, language
 
     def analyze(self, v: dict, top: int = 6):
-        """Вероятность фейка и самые важные для решения признаки (SHAP-вклады XGBoost)."""
-        X = self._matrix(v)
+        """Вероятность фейка, самые важные для решения признаки (SHAP-вклады XGBoost)
+        и язык текста: {"language": "ru", "matched": 24} — сколько слов нашлось в словаре."""
+        X, found, language = self._matrix(v)
         model = self.bundle["model"]
         prob = float(model.predict_proba(X)[0, 1])
         contrib = model.get_booster().predict(DMatrix(X), pred_contribs=True)[0][:-1]
         order = np.argsort(-np.abs(contrib))[:top]
         names, row = self.bundle["feature_names"], X[0].toarray()[0]
-        reasons = [{"label": describe(names[i], row[i]), "value": round(float(contrib[i]), 3)}
+        reasons = [{"label": describe(names[i], row[i], found), "value": round(float(contrib[i]), 3)}
                    for i in order if abs(contrib[i]) > 0.01]
-        return prob, reasons
+        return prob, reasons, {"language": language, "matched": len(found)}
 
     def status_for(self, prob: float) -> str:
         return "published" if prob < self.review_from else "review"
@@ -60,11 +65,15 @@ class Predictor:
         return {"code": "live", "text": "Живая"}
 
 
-def describe(name: str, value: float) -> str:
+def describe(name: str, value: float, found: dict | None = None) -> str:
     """Признак вместе с его значением в этой вакансии: «Описание компании: нет»,
     «Слово «free» есть в тексте». Важно и отсутствие признака: модель учитывает и его."""
     if name.startswith("word:"):
-        return f"Слово «{name[5:]}» " + ("есть в тексте" if value else "отсутствует в тексте")
+        word = name[5:]
+        if found and word in found:  # слово пришло из русского/казахского текста
+            word = f"{found[word]}» ({word})"
+            return f"Слово «{word} есть в тексте"
+        return f"Слово «{word}» " + ("есть в тексте" if value else "отсутствует в тексте")
     label = feature_label(name)
     if name.endswith("_words"):
         return f"{label}: {int(value)}"

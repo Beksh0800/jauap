@@ -74,7 +74,7 @@ def create_vacancy():
     data = clean(json_body(), VACANCY_RULES)
     if not data["company"]:
         data["company"] = current_user().company or ""
-    prob, reasons = predictor().analyze(data)
+    prob, reasons, _ = predictor().analyze(data)
     status = predictor().status_for(prob)
     v = Vacancy(**data, employer_id=current_user().id, fake_prob=prob, reasons=reasons,
                 status=status, flagged=status == "review")
@@ -120,8 +120,9 @@ def predict():
     rules = {k: {**r, "required": False, "min": 0} if "type" not in r else r
              for k, r in VACANCY_RULES.items()}
     data = clean(json_body(), rules)
-    prob, reasons = predictor().analyze(data)
-    return jsonify(fake_prob=round(prob, 3), level=predictor().level(prob), reasons=reasons)
+    prob, reasons, text_info = predictor().analyze(data)
+    return jsonify(fake_prob=round(prob, 3), level=predictor().level(prob), reasons=reasons,
+                   text=text_info)
 
 
 @bp.get("/examples/<kind>")
