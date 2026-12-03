@@ -30,6 +30,9 @@ def create_app(config_name: str | None = None) -> Flask:
     from .seed import register_commands
     register_commands(app)
 
+    from .spa import register_spa
+    register_spa(app)  # собранный React-клиент, если есть frontend/dist
+
     with app.app_context():
         if not app.testing:
             BACKEND_DIR.joinpath("instance").mkdir(exist_ok=True)
