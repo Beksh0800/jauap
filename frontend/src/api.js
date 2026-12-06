@@ -39,6 +39,9 @@ export async function api(path, { method = 'GET', body } = {}) {
 
 // В датасете встречаются HTML-сущности (&amp;). Превращаем их в обычный текст.
 // DOMParser не выполняет скрипты и ничего не вставляет на страницу — это безопасно.
+// Текст вакансии для показа: перевод на язык интерфейса (есть у демо-вакансий), иначе оригинал
+export const shown = (v, field) => v.tr?.[field] || v[field]
+
 export function plain(text) {
   if (!text || !text.includes('&')) return text || ''
   return new DOMParser().parseFromString(text, 'text/html').documentElement.textContent

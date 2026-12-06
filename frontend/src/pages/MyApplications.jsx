@@ -7,13 +7,13 @@ import { Empty, ErrorNote, Masthead, Skeleton } from '../components/UI.jsx'
 import { useI18n } from '../i18n-context'
 
 export default function MyApplications() {
-  const { t, fmt } = useI18n()
+  const { t, fmt, lang } = useI18n()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     api('/applications/mine').then(setItems).catch(e => setError(e.message))
-  }, [])
+  }, [lang])  // lang: переведённые заголовки
 
   const answered = items?.filter(a => a.status !== 'sent').length ?? 0
 

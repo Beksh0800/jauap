@@ -14,6 +14,9 @@ def predictor():
 def vacancy_json(v: Vacancy, full: bool = False) -> dict:
     d = v.to_dict(full=full)
     d["level"] = predictor().level(v.fake_prob)
+    # Перевод для показа: в списках нужен только заголовок, на странице вакансии — все тексты
+    if tr := v.translated() if full else v.translated(("title",)):
+        d["tr"] = tr
     if full:
         d["reasons"] = render_reasons(d["reasons"])  # подписи — на языке запроса
     return d

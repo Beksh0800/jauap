@@ -1,5 +1,6 @@
 """Демо-данные: `flask --app run seed` — пользователи трёх ролей, вакансии из тестовой выборки
 (модель их не видела при обучении), часть уже разобрана модератором, есть отклики."""
+import json
 import random
 from datetime import timedelta
 
@@ -8,7 +9,8 @@ from flask import current_app
 
 from .extensions import db
 from .ml.predictor import FIELDS, load_test_rows, row_to_vacancy
-from .models import Application, Complaint, SavedVacancy, User, Vacancy, now
+from .models import (Application, Complaint, SavedVacancy, User, Vacancy, VacancyTranslation,
+                     now)
 
 DEMO_PASSWORD = "demo12345"  # только для локальной демонстрации
 DEMO_USERS = [
@@ -19,6 +21,36 @@ DEMO_USERS = [
     ("seeker2@jauap.kz", "Арман", "seeker", ""),
 ]
 N_REAL, N_FAKE = 90, 20
+
+
+def demo_sample(cfg):
+    """Демо-вакансии: N_REAL настоящих и N_FAKE фейковых из тестовой выборки.
+    Одна функция для seed и для экспорта переводов (tool/export_demo.py), чтобы они не разошлись."""
+    rows = load_test_rows(cfg["DATA_CSV"], cfg["MODEL_DIR"] / "test_ids.json")
+    return (rows[rows.fraudulent == 0].sample(N_REAL, random_state=1),
+            rows[rows.fraudulent == 1].sample(N_FAKE, random_state=1))
+
+
+def demo_translations(cfg) -> dict:
+    """{job_id: {"ru": {"title": ...}, "kk": {...}}} из tool/demo_translations/<job_id>.json.
+    Нет папки — пустой словарь: вакансии просто показываются в оригинале."""
+    folder = cfg["DEMO_TRANSLATIONS"]
+    result = {}
+    for path in sorted(folder.glob("*.json")) if folder.exists() else []:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        entry = {}
+        for field, texts in data["fields"].items():
+            for lang in ("ru", "kk"):
+                if texts.get(lang, "").strip():
+                    entry.setdefault(lang, {})[field] = texts[lang]
+        result[int(data["job_id"])] = entry
+    return result
+
+
+def attach_translations(v, entry):
+    """Заменить переводы вакансии на entry ({lang: {field: text}})."""
+    v.translations = [VacancyTranslation(lang=lang, field=field, text=text)
+                      for lang, fields in (entry or {}).items() for field, text in fields.items()]
 
 
 def register_commands(app):
@@ -42,10 +74,9 @@ def register_commands(app):
         employers = [u for u in users if u.role == "employer"]
         seekers = [u for u in users if u.role == "seeker"]
 
-        cfg = current_app.config
-        rows = load_test_rows(cfg["DATA_CSV"], cfg["MODEL_DIR"] / "test_ids.json")
-        sample = (rows[rows.fraudulent == 0].sample(N_REAL, random_state=1),
-                  rows[rows.fraudulent == 1].sample(N_FAKE, random_state=1))
+        real, fake = demo_sample(current_app.config)
+        sample = (real, fake)
+        translations = demo_translations(current_app.config)
         predictor = current_app.extensions["predictor"]
 
         vacancies = []
@@ -61,6 +92,7 @@ def register_commands(app):
                             created_at=now() - timedelta(days=rnd.randint(0, 30),
                                                          hours=rnd.randint(0, 23)))
                 v.is_fake_truth = bool(row["fraudulent"])  # настоящая метка, в базу не пишется
+                attach_translations(v, translations.get(int(row["job_id"])))
                 vacancies.append(v)
         rnd.shuffle(vacancies)
 
@@ -113,6 +145,27 @@ def register_commands(app):
         click.echo(f"Готово: {len(vacancies)} вакансий, {len(live)} опубликовано, "
                    f"{len(flagged)} отправлено моделью на проверку. "
                    f"Пароль всех демо-пользователей: {DEMO_PASSWORD}")
+
+    @app.cli.command("translate-demo")
+    def translate_demo():
+        """Загрузить (или обновить) переводы демо-вакансий в уже заполненную базу.
+        Вакансия узнаётся по точному совпадению названия и описания с датасетом, поэтому
+        изменённые работодателем вакансии пропускаются: их текст уже не совпадает с переводом."""
+        cfg = current_app.config
+        translations = demo_translations(cfg)
+        by_text = {}
+        for part in demo_sample(cfg):
+            for _, row in part.iterrows():
+                data = row_to_vacancy(row)
+                by_text[(data["title"].strip(), data["description"].strip())] = int(row["job_id"])
+        updated = 0
+        for v in Vacancy.query.all():
+            job_id = by_text.get((v.title.strip(), v.description.strip()))
+            if job_id in translations:
+                attach_translations(v, translations[job_id])
+                updated += 1
+        db.session.commit()
+        click.echo(f"Переводы загружены: {updated} вакансий (файлов перевода: {len(translations)})")
 
     @app.cli.command("recheck")
     def recheck():

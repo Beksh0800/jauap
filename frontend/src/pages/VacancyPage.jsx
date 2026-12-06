@@ -1,10 +1,10 @@
 // Страница вакансии: индекс доверия и почему модель так решила, текст вакансии,
 // история проверки и действия по ролям: соискатель откликается, сохраняет и жалуется,
 // работодатель правит и отвечает на отклики, модератор принимает решение.
-import { ArrowLeft, Check, Flag, Pencil, TriangleAlert, Minus } from 'lucide-react'
+import { ArrowLeft, Check, Flag, Languages, Minus, Pencil, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { api, plain, trust } from '../api'
+import { api, plain, shown, trust } from '../api'
 import { useAuth } from '../auth-context'
 import { useI18n } from '../i18n-context'
 import ModerationActions from '../components/ModerationActions.jsx'
@@ -50,7 +50,7 @@ export default function VacancyPage() {
         <div className="masthead-in">
           <div className="masthead-main">
             <button className="back" onClick={() => navigate(-1)}><ArrowLeft size={18} />{t('common.back')}</button>
-            <h1 className="v-title">{plain(v.title)}</h1>
+            <h1 className="v-title">{plain(shown(v, 'title'))}</h1>
             {v.company && <p className="v-company">{v.company}</p>}
             <VacancyMeta v={v} />
             <p className={`status-pill ${v.status}`}>{t(`vacancy.status.${v.status}`)}</p>
@@ -355,16 +355,30 @@ function Signals({ v }) {
   )
 }
 
+// Тексты вакансии. У демо-вакансий из англоязычного датасета есть перевод: показываем его,
+// а оригинал — по кнопке (модель оценивает именно оригинал).
 function Texts({ v }) {
   const { t } = useI18n()
+  const [original, setOriginal] = useState(false)
+  const translated = Boolean(v.tr?.description)
+  const text = field => (original ? v[field] : shown(v, field))
   const parts = [
-    [t('vacancy.text.description'), v.description],
-    [t('vacancy.text.requirements'), v.requirements],
-    [t('vacancy.text.benefits'), v.benefits],
-    [t('vacancy.text.profile'), v.company_profile],
-  ].filter(([, text]) => text)
+    [t('vacancy.text.description'), text('description')],
+    [t('vacancy.text.requirements'), text('requirements')],
+    [t('vacancy.text.benefits'), text('benefits')],
+    [t('vacancy.text.profile'), text('company_profile')],
+  ].filter(([, value]) => value)
   return (
-    <section className="panel prose">
+    <section className="panel prose" lang={original ? 'en' : undefined}>
+      {translated && (
+        <p className="tr-note">
+          <Languages size={16} aria-hidden="true" />
+          <span>{t(original ? 'vacancy.originalNote' : 'vacancy.translatedNote')}</span>
+          <button type="button" className="link-btn" onClick={() => setOriginal(o => !o)}>
+            {t(original ? 'vacancy.showTranslation' : 'vacancy.showOriginal')}
+          </button>
+        </p>
+      )}
       {parts.map(([title, text]) => (
         <div key={title} className="text-part">
           <h2>{title}</h2>

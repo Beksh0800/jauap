@@ -14,6 +14,8 @@ class Config:
 
     MODEL_DIR = Path(os.environ.get("MODEL_DIR", ROOT_DIR / "model"))
     DATA_CSV = ROOT_DIR / "data" / "fake_job_postings.csv"
+    # Переводы демо-вакансий на ru/kk: по файлу на вакансию, оригинал рядом с переводом
+    DEMO_TRANSLATIONS = ROOT_DIR / "tool" / "demo_translations"
 
     # Пороги вероятности фейка: ниже 0.3 — публикуем сразу, от 0.3 — на модерацию,
     # от 0.7 — «похожа на фейк»

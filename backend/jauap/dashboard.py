@@ -68,5 +68,5 @@ def ghost_vacancies(days: int, limit: int = 20) -> list[dict]:
         .group_by(Vacancy.id)
         .order_by(func.min(Application.created_at))
         .limit(limit)).all()
-    return [{"id": v.id, "title": v.title, "company": v.company, "waiting": count,
+    return [{"id": v.id, "title": v.shown("title"), "company": v.company, "waiting": count,
              "days": (now() - oldest).days} for v, count, oldest in rows]

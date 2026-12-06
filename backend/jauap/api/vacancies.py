@@ -7,7 +7,7 @@ from ..extensions import db, limiter
 from ..i18n import t
 from ..ml.features import CATEGORIES
 from ..ml.predictor import load_test_rows, render_reasons, row_to_vacancy
-from ..models import LIVE_STATUSES, Application, SavedVacancy, Vacancy, now
+from ..models import LIVE_STATUSES, Application, SavedVacancy, Vacancy, VacancyTranslation, now
 from ..security import current_user, login_required
 from ..validation import clean, json_body, page_args
 from .common import predictor, vacancy_json, visible_vacancy
@@ -55,8 +55,12 @@ def list_vacancies():
     q = request.args.get("q", "").strip()[:100]
     if q:
         # autoescape: символы % и _ в запросе ищутся как обычные символы
-        query = query.filter(or_(*(field.contains(q, autoescape=True) for field in (
-            Vacancy.title, Vacancy.location, Vacancy.company, Vacancy.description))))
+        # Ищем и в оригинале, и в переводах демо-вакансий (по-русски и по-казахски)
+        translated = db.select(VacancyTranslation.vacancy_id).where(
+            VacancyTranslation.search.contains(q.lower(), autoescape=True))
+        query = query.filter(or_(Vacancy.id.in_(translated), *(
+            field.contains(q, autoescape=True) for field in (
+                Vacancy.title, Vacancy.location, Vacancy.company, Vacancy.description))))
     if types := choices("employment_type", CATEGORIES["employment_type"]):
         query = query.filter(Vacancy.employment_type.in_(types))
     if levels := choices("experience", CATEGORIES["required_experience"]):
@@ -125,6 +129,7 @@ def update_vacancy(vid):
     for field, value in data.items():
         setattr(v, field, value)
     v.fake_prob, v.reasons = prob, reasons
+    v.translations.clear()  # текст изменился — старый перевод ему больше не соответствует
     v.flagged = predictor().status_for(prob) == "review"
     if v.status == "rejected" or v.flagged:
         v.status, v.moderated_at, v.moderator_comment = "review", None, ""

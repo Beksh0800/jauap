@@ -19,7 +19,7 @@ const PER_PAGE = 12
 
 export default function Feed() {
   const { user } = useAuth()
-  const { t, tp, cat } = useI18n()
+  const { t, tp, cat, lang } = useI18n()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') || ''
   const types = params.getAll('type')
@@ -42,7 +42,7 @@ export default function Feed() {
     api(`/vacancies?${apiQuery(new URLSearchParams(key))}`)
       .then(d => setResult({ key, data: d }))
       .catch(e => setError(e.message))
-  }, [key])
+  }, [key, lang])  // lang: заголовки демо-вакансий переведены на сервере
 
   // Любое изменение фильтра возвращает на первую страницу
   const update = (changes, resetPage = true) => {

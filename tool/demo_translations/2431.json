@@ -1,0 +1,31 @@
+{
+ "job_id": 2431,
+ "kind": "real",
+ "fields": {
+  "title": {
+   "en": "Web Testing Internship",
+   "ru": "Стажировка по тестированию веб-приложений",
+   "kk": "Веб-қолданбаларды тестілеу бойынша тағылымдама"
+  },
+  "description": {
+   "en": "We, at Yantranet, are a team of  talented software engineers, spread between Visakhapatnam, India and Branford, CT, USA,  building a platform to manage the lifecycles of tens of thousands of internet enabled devices.  We are still a very small and agile company and right on the cusp of moving to the big leagues.We are looking for web testing engineer intern for a period of 3 - 6 months who can do manual testing for our existing web apps. For all future projects, we are looking to automate testing process. So it would be good if applicants are good at following concepts.Automated TestingKarma Testing framework for AngularJS",
+   "ru": "Мы, Yantranet, — команда талантливых инженеров-программистов, расположенная в Висакхапатнаме (Индия) и Брэнфорде (штат Коннектикут, США). Мы создаём платформу для управления жизненным циклом десятков тысяч интернет-устройств. Мы пока очень маленькая и гибкая компания, которая вот-вот выйдет на большую арену. Мы ищем стажёра-инженера по тестированию веб-приложений сроком на 3–6 месяцев, который сможет выполнять ручное тестирование наших существующих веб-приложений. Для всех будущих проектов мы планируем автоматизировать процесс тестирования, поэтому будет хорошо, если кандидаты хорошо разбираются в следующих концепциях: автоматизированное тестирование, фреймворк Karma Testing для AngularJS.",
+   "kk": "Біз, Yantranet компаниясы, Үндістанның Висакхапатнам және АҚШ-тың Бранфорд (CT) қалаларында орналасқан дарынды бағдарлама инженерлерінің командасымыз. Біз он мыңдаған интернетке қосылған құрылғылардың өмірлік циклін басқаруға арналған платформа жасаймыз. Біз әлі де өте шағын және икемді компаниямыз, ірі нарыққа шығар алдында тұрмыз. Біз қолданыстағы веб-қолданбаларымызды қолмен тестілей алатын, 3–6 айлық мерзімге веб-қолданбаларды тестілеу бойынша тағылымдамадан өтетін инженер іздейміз. Барлық болашақ жобалар үшін біз тестілеу үдерісін автоматтандыруды жоспарлап отырмыз, сондықтан үміткерлердің келесі ұғымдарды жақсы білгені дұрыс болар еді. Автоматтандырылған тестілеу: AngularJS үшін Karma Testing фреймворкі."
+  },
+  "requirements": {
+   "en": "Required:• BTech in Computer Science or equivalentNice to Have:• Should be very nimble in using Linux• Experience with manual testing,unit testing, end-to-end testing and writing of test cases.• Experience with GIT and Grunt",
+   "ru": "Обязательно: • бакалавр (BTech) по информатике или эквивалент. Будет плюсом: • уверенная работа в Linux; • опыт ручного тестирования, модульного тестирования, сквозного (end-to-end) тестирования и написания тест-кейсов; • опыт работы с Git и Grunt.",
+   "kk": "Міндетті: • информатика бойынша BTech бакалавр дәрежесі немесе баламасы. Артықшылығы: • Linux-пен жылдам әрі епті жұмыс істей білу; • қолмен тестілеу, модульдік тестілеу, end-to-end тестілеу және тест-кейстерді жазу тәжірибесі; • Git және Grunt тәжірибесі."
+  },
+  "benefits": {
+   "en": "Attractive compensation package",
+   "ru": "Привлекательный пакет компенсаций",
+   "kk": "Тартымды сыйақы пакеті"
+  },
+  "company_profile": {
+   "en": "Welcome to our Careers section. Please review the positions we are currently hiring for and apply to the ones that interest you.Founded in 2011, YantraNet enables organizations to connect, monitor and manage networked devices and applications and implement highly interactive and innovative Self-Service, Digital Signage and M2M solutions.",
+   "ru": "Добро пожаловать в раздел «Карьера». Пожалуйста, ознакомьтесь с вакансиями, открытыми у нас сейчас вакансиями, и подайте заявку на те, что вас заинтересовали. Основанная в 2011 году, YantraNet помогает организациям подключать, мониторить и управлять сетевыми устройствами и приложениями, а также внедрять высокоинтерактивные инновационные решения в сферах самообслуживания, цифровых вывесок (Digital Signage) и M2M.",
+   "kk": "Біздің «Мансап» бөліміне қош келдіңіз. Қазір біз іздеп жатқан лауазымдармен танысып, өзіңізді қызықтыратындарға өтініш беріңіз. 2011 жылы құрылған YantraNet ұйымдарға желідегі құрылғылар мен қолданбаларды қосуға, бақылауға және басқаруға, сондай-ақ өзіне-өзі қызмет көрсету, цифрлық жарнама тақталары (Digital Signage) және M2M бойынша жоғары интерактивті әрі инновациялық шешімдерді енгізуге мүмкіндік береді."
+  }
+ }
+}

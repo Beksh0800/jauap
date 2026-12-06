@@ -11,13 +11,13 @@ import { useI18n } from '../i18n-context'
 const LIVE = ['published', 'approved']
 
 export default function Saved() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     api('/saved').then(setItems).catch(e => setError(e.message))
-  }, [])
+  }, [lang])  // lang: переведённые заголовки
 
   return (
     <>

@@ -311,6 +311,13 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .plain-list { margin: 0; padding-left: 1.1rem; }
 .plain-list li + li { margin-top: .35rem; }
 .prose .text-part + .text-part { margin-top: 1.75rem; }
+/* «Переведено с английского · Показать оригинал» над текстом демо-вакансии */
+.tr-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 1.25rem;
+  padding: .6rem .85rem; border-radius: var(--r-sm); background: var(--aspan-tint);
+  color: var(--tun-soft); font-size: .9rem;
+}
+.tr-note svg { color: var(--aspan); flex: none; }
 .prose h2 { font-size: 1.05rem; color: var(--tun-soft); margin-bottom: .5rem; }
 .desc { white-space: pre-line; max-width: 72ch; margin: 0; }
 .signals { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .4rem 1.5rem; }

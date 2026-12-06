@@ -1,0 +1,26 @@
+{
+ "job_id": 987,
+ "kind": "real",
+ "fields": {
+  "title": {
+   "en": "Customer Support Receptionist / Agent",
+   "ru": "Специалист поддержки клиентов / ресепшн",
+   "kk": "Тұтынушыларды қолдау бойынша ресепшионист / агент"
+  },
+  "description": {
+   "en": "Our fantastic Customer Support team is looking for people who love to talk to customers and want to work in a disruptive, fast-growing and fun start-up environment. We're looking for a peoples person!",
+   "ru": "Наша замечательная команда поддержки клиентов ищет людей, которые любят общаться с клиентами и хотят работать в прорывной, быстрорастущей и весёлой стартап-среде. Мы ищем человека, который любит людей!",
+   "kk": "Біздің керемет тұтынушыларды қолдау командасы клиенттермен сөйлескенді ұнататын және нарықты өзгертіп жатқан, қарқынды өсіп келе жатқан, көңілді стартап ортасында жұмыс істегісі келетін адамдарды іздейді. Біз адамдарды ұнататын адамды іздейміз!"
+  },
+  "requirements": {
+   "en": "We're looking for somebody to- Offer first line customer service handling in English (answering or returning phone calls, e-mail and chat)- Help prospects and customers with their problems and support requests- Assist with customer support tools, metrics and documentation and with other relevant projectsIs this is you?At least previous customer support experience preferably in banking, internet or telecom industries, or international call centreFlexibility in working hours (ready to work based on a changing schedule, during evenings, nights and over the weekends)Good communication skills, excellent spoken and written English – preferably native English (other languages like Spanish, German, French are an advantage)Familiar with basics of customer support tools and customer satisfaction/quality metricsAbility to multi-task and take responsibility in challenging situations",
+   "ru": "Мы ищем человека, который: будет оказывать клиентскую поддержку первой линии на английском языке (отвечать на звонки и письма, а также перезванивать и отвечать в чатах); будет помогать потенциальным и действующим клиентам с их проблемами и запросами в поддержку; будет помогать с инструментами поддержки клиентов, метриками, документацией и другими релевантными проектами. Это про вас? Как минимум опыт работы в клиентской поддержке, желательно в банковской, интернет- или телеком-отрасли, либо в международном колл-центре; гибкость в графике работы (готовность работать по меняющемуся расписанию, в вечернее и ночное время, а также по выходным); хорошие коммуникативные навыки, отличный устный и письменный английский — желательно родной (знание других языков, таких как испанский, немецкий, французский, будет преимуществом); знакомство с основами инструментов поддержки клиентов и метриками удовлетворённости и качества; умение выполнять несколько задач одновременно и брать на себя ответственность в сложных ситуациях.",
+   "kk": "Біз мынадай адамды іздейміз: ағылшын тілінде бірінші деңгейдегі тұтынушыларға қызмет көрсетуді жүзеге асыру (телефон қоңыраулары мен электрондық хаттарға жауап беру, қайта қоңырау шалу және чатта жауап беру); әлеуетті және бар клиенттерге олардың мәселелері мен қолдау сұраныстарында көмектесу; тұтынушыларды қолдау құралдарымен, көрсеткіштермен, құжаттамамен және басқа да қатысты жобалармен көмектесу. Бұл сіз туралы ма? Кем дегенде тұтынушыларды қолдау саласындағы тәжірибе, қалаулысы банк, интернет немесе телекоммуникация саласында, не халықаралық колл-орталықта; жұмыс уақытында икемділік (өзгеретін кестеге, кешкі, түнгі уақытта және демалыс күндері жұмыс істеуге дайын болу); жақсы коммуникациялық дағдылар, ағылшын тілін ауызша және жазбаша тамаша білу — қалаулысы ана тілі (испан, неміс, француз сияқты басқа тілдерді білу артықшылық болады); тұтынушыларды қолдау құралдары мен қанағаттану/сапа көрсеткіштерінің негіздерін білу; бірнеше тапсырманы бір уақытта орындау және қиын жағдайларда жауапкершілік алу қабілеті."
+  },
+  "company_profile": {
+   "en": "Want to build a 21st century financial service?We're convinced that that there is a need for innovation in financial services and that current banks will not be the ones providing this. Instead this innovation will come from companies like TransferWise and we're on a hunt for great minds who think like we do.",
+   "ru": "Хотите создать финансовый сервис XXI века? Мы убеждены, что финансовым услугам нужны инновации и что эти инновации придут не от существующих банков. Их принесут такие компании, как TransferWise, и мы ищем выдающихся людей, которые мыслят так же, как мы.",
+   "kk": "21 ғасырдың қаржылық қызметін құрғыңыз келе ме? Біз қаржылық қызметтерде инновацияға қажеттілік бар екеніне және бұны қазіргі банктер ұсынбайтынына сенімдіміз. Керісінше, бұл инновация TransferWise сияқты компаниялардан келеді, ал біз өзіміз сияқты ойлайтын керемет ойшыл адамдарды іздейміз."
+  }
+ }
+}

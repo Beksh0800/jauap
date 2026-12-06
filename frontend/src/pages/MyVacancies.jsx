@@ -2,7 +2,7 @@
 import { BriefcaseBusiness, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { api, plain } from '../api'
+import { api, plain, shown } from '../api'
 import { Empty, ErrorNote, Masthead, Skeleton } from '../components/UI.jsx'
 import VacancyRow from '../components/VacancyRow.jsx'
 import { useI18n } from '../i18n-context'
@@ -10,16 +10,16 @@ import { useToast } from '../toast-context'
 
 export default function MyVacancies() {
   const toast = useToast()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     api('/vacancies/mine').then(setItems).catch(e => setError(e.message))
-  }, [])
+  }, [lang])  // lang: переведённые заголовки
 
   const remove = async v => {
-    if (!window.confirm(t('myVacancies.confirmDelete', { title: plain(v.title) }))) return
+    if (!window.confirm(t('myVacancies.confirmDelete', { title: plain(shown(v, 'title')) }))) return
     try {
       await api(`/vacancies/${v.id}`, { method: 'DELETE' })
       setItems(list => list.filter(x => x.id !== v.id))

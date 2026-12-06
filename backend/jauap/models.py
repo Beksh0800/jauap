@@ -4,13 +4,16 @@ from datetime import datetime
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
-from .i18n import t
+from .i18n import lang, t
 
 ROLES = ("seeker", "employer", "moderator")  # соискатель, работодатель, модератор
 
 # Статусы вакансии: published — опубликована сразу (модель не нашла подозрений),
 # review — ждёт модератора, approved — одобрена модератором, rejected — отклонена
 LIVE_STATUSES = ("published", "approved")
+
+# Поля, у которых бывает перевод (демо-вакансии из англоязычного датасета)
+TRANSLATED_FIELDS = ("title", "description", "requirements", "benefits", "company_profile")
 
 # Статусы отклика: sent — отправлен, invited — приглашён, declined — отказ
 APPLICATION_STATUSES = ("sent", "invited", "declined")
@@ -80,6 +83,9 @@ class Vacancy(db.Model):
     complaints = db.relationship("Complaint", back_populates="vacancy",
                                  cascade="all, delete-orphan")
     saved_by = db.relationship("SavedVacancy", cascade="all, delete-orphan")
+    # Переводы текста (только у демо-вакансий из датасета); selectin — одним запросом на список
+    translations = db.relationship("VacancyTranslation", cascade="all, delete-orphan",
+                                   lazy="selectin")
 
     TEXT_FIELDS = ("title", "company", "location", "salary_range", "company_profile",
                    "description", "requirements", "benefits", "employment_type",
@@ -89,6 +95,16 @@ class Vacancy(db.Model):
     @property
     def is_live(self):
         return self.status in LIVE_STATUSES
+
+    def translated(self, fields=TRANSLATED_FIELDS) -> dict:
+        """Перевод на язык запроса: {"title": "...", ...}. Модель и форма правки работают
+        с оригиналом, перевод нужен только для показа."""
+        want = lang()
+        return {tr.field: tr.text for tr in self.translations
+                if tr.lang == want and tr.field in fields}
+
+    def shown(self, field: str) -> str:
+        return self.translated((field,)).get(field) or getattr(self, field)
 
     def ml_input(self) -> dict:
         """Поля вакансии в том виде, в каком их ждёт модель."""
@@ -127,7 +143,7 @@ class Application(db.Model):
 
     def to_dict(self):
         return {"id": self.id, "vacancy_id": self.vacancy_id,
-                "vacancy_title": self.vacancy.title if self.vacancy else None,
+                "vacancy_title": self.vacancy.shown("title") if self.vacancy else None,
                 "seeker": {"id": self.seeker.id, "name": self.seeker.name,
                            "email": self.seeker.email} if self.seeker else None,
                 "cover_letter": self.cover_letter, "status": self.status, "reply": self.reply,
@@ -156,6 +172,22 @@ class Complaint(db.Model):
                 else self.reason,
                 "comment": self.comment, "resolved": self.resolved,
                 "created_at": self.created_at.isoformat() if self.created_at else None}
+
+
+class VacancyTranslation(db.Model):
+    """Перевод одного поля вакансии на ru или kk. Отдельная таблица, а не столбцы в Vacancy:
+    db.create_all() добавляет новые таблицы в существующую базу, а новые столбцы — нет."""
+    vacancy_id = db.Column(db.Integer, db.ForeignKey("vacancy.id", ondelete="CASCADE"),
+                           primary_key=True)
+    lang = db.Column(db.String(5), primary_key=True)
+    field = db.Column(db.String(30), primary_key=True)
+    text = db.Column(db.Text, nullable=False)
+    # Текст в нижнем регистре для поиска: SQLite сравнивает без учёта регистра только латиницу
+    search = db.Column(db.Text, nullable=False, default="")
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.search = (self.text or "").lower()
 
 
 class SavedVacancy(db.Model):

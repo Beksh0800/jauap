@@ -16,6 +16,8 @@ python -m pytest -q       # тесты
 Пересоздать базу: `flask --app run seed --reset`.
 Обновить объяснения модели у вакансий, сохранённых до перевода на казахский: `flask --app run recheck`
 (вероятность и статус вакансий не меняются).
+Загрузить или обновить переводы демо-вакансий в существующую базу: `flask --app run translate-demo`.
+Новая база (`seed`) получает переводы сразу. Изменённые работодателем вакансии пропускаются.
 
 Переменные окружения: `SECRET_KEY` (обязательна при `JAUAP_ENV=production`), `DATABASE_URL`
 (по умолчанию SQLite `instance/jauap.db`; для PostgreSQL — `postgresql://user:pass@host/db`).
@@ -27,7 +29,7 @@ run.py                 точка входа
 train.py               обучение моделей → ../model/, графики → ../docs/img/
 jauap/__init__.py      create_app(): собирает приложение
 jauap/config.py        настройки (dev / testing / production)
-jauap/models.py        таблицы: User, Vacancy, Application, Complaint, SavedVacancy
+jauap/models.py        таблицы: User, Vacancy, VacancyTranslation, Application, Complaint, SavedVacancy
 jauap/security.py      сессия, роли (@login_required), защита от CSRF, заголовки
 jauap/validation.py    проверка входных данных
 jauap/errors.py        единый формат ошибок {"error": "..."}
@@ -46,6 +48,11 @@ tests/                 pytest
 ошибки, уровень риска (`level.text`), причины жалоб и объяснения модели. В базе объяснение хранится
 как признак и его значение (`{"feature", "x", "value"}`), а фраза собирается при ответе.
 Названия категорий датасета есть и в `jauap/i18n.py` (для объяснений), и в словарях клиента.
+
+У демо-вакансий есть перевод текста (таблица `VacancyTranslation`). Вакансия приходит с полем `tr`
+на языке запроса: в списках — только `title`, на странице вакансии — все тексты. Исходные поля
+не подменяются: их читают модель и форма правки. При правке вакансии перевод удаляется,
+потому что больше не соответствует тексту.
 
 ## API
 

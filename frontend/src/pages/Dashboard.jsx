@@ -12,14 +12,14 @@ import { useI18n } from '../i18n-context'
 import { useToast } from '../toast-context'
 
 export default function Dashboard() {
-  const { t, tp, fmt } = useI18n()
+  const { t, tp, fmt, lang } = useI18n()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
   const load = useCallback(() => {
     api('/moderation/dashboard').then(setData).catch(e => setError(e.message))
   }, [])
-  useEffect(load, [load])
+  useEffect(load, [load, lang])  // lang: переведённые заголовки
 
   if (error) return <div className="page"><ErrorNote>{error}</ErrorNote></div>
   if (!data) return <div className="page"><Skeleton /></div>

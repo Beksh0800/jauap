@@ -2,7 +2,7 @@
 import { Banknote, Briefcase, Clock, Heart, MapPin, Wifi } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { api, place, plain } from '../api'
+import { api, place, plain, shown } from '../api'
 import { useI18n } from '../i18n-context'
 import { useToast } from '../toast-context'
 import { TrustTile } from './Trust.jsx'
@@ -28,7 +28,7 @@ export default function VacancyRow({ v, children, actions, dim = false }) {
     <li className={dim ? 'vrow dim' : 'vrow'}>
       <TrustTile prob={v.fake_prob} code={v.level.code} />
       <div className="vrow-main">
-        <Link to={`/vacancy/${v.id}`} className="vrow-title">{plain(v.title)}</Link>
+        <Link to={`/vacancy/${v.id}`} className="vrow-title">{plain(shown(v, 'title'))}</Link>
         {v.company && <span className="vrow-company">{v.company}</span>}
         <VacancyMeta v={v} />
         {children}
