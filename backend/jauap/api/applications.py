@@ -3,6 +3,7 @@ from flask import Blueprint, abort, jsonify
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db, limiter
+from ..i18n import t
 from ..models import Application, Vacancy, now
 from ..security import current_user, login_required
 from ..validation import clean, json_body
@@ -25,7 +26,7 @@ def apply(vid):
         db.session.commit()
     except IntegrityError:  # уникальность (вакансия, соискатель) проверяет сама база
         db.session.rollback()
-        abort(409, "Вы уже откликнулись на эту вакансию")
+        abort(409, t("already_applied"))
     return jsonify(app_.to_dict()), 201
 
 

@@ -1,5 +1,6 @@
 // «Поток вакансий»: как модель разделила все вакансии и чем закончилась проверка человеком.
 // Ширина каждой части полосы пропорциональна количеству вакансий.
+import { useI18n } from '../i18n-context'
 
 function Band({ parts, total }) {
   return (
@@ -25,30 +26,31 @@ function Legend({ parts }) {
 }
 
 export default function Flow({ m }) {
+  const { t, tp } = useI18n()
   const first = [
-    { key: 'live', label: 'Опубликовала сама', value: m.auto_published },
-    { key: 'review', label: 'Отправила модератору', value: m.flagged },
+    { key: 'live', label: t('dashboard.flow.published'), value: m.auto_published },
+    { key: 'review', label: t('dashboard.flow.flagged'), value: m.flagged },
   ]
   const second = [
-    { key: 'fake', label: 'Фейк подтверждён', value: m.confirmed },
-    { key: 'false', label: 'Ложная тревога', value: m.false_alarms },
-    { key: 'pending', label: 'Ждут решения', value: m.pending },
+    { key: 'fake', label: t('dashboard.flow.confirmed'), value: m.confirmed },
+    { key: 'false', label: t('dashboard.flow.falseAlarm'), value: m.false_alarms },
+    { key: 'pending', label: t('dashboard.flow.pending'), value: m.pending },
   ]
   return (
     <div className="flow">
       <div className="flow-row">
-        <h3>Все вакансии <span className="muted">{m.checked}</span></h3>
+        <h3>{t('dashboard.flow.all')} <span className="muted">{m.checked}</span></h3>
         <Band parts={first} total={m.checked} />
         <Legend parts={first} />
       </div>
       <div className="flow-row nested">
-        <h3>Отправленные модератору <span className="muted">{m.flagged}</span></h3>
+        <h3>{t('dashboard.flow.sentToModerator')} <span className="muted">{m.flagged}</span></h3>
         <Band parts={second} total={m.flagged} />
         <Legend parts={second} />
       </div>
       {m.missed > 0 && (
         <p className="note">
-          Ещё {m.missed} вакансии модель пропустила: они были опубликованы и сняты позже по жалобам.
+          {tp('dashboard.flow.missed', m.missed)}
         </p>
       )}
     </div>

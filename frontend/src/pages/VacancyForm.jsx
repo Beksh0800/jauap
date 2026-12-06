@@ -8,7 +8,8 @@ import { useAuth } from '../auth-context'
 import Field from '../components/Field.jsx'
 import { Reasons, TrustTile } from '../components/Trust.jsx'
 import { ErrorNote, Masthead, Skeleton } from '../components/UI.jsx'
-import { EDUCATION, EMPLOYMENT, EXPERIENCE } from '../labels'
+import ru from '../i18n/ru'
+import { useI18n } from '../i18n-context'
 
 const EMPTY = {
   title: '', company: '', location: '', salary_range: '', company_profile: '',
@@ -16,10 +17,11 @@ const EMPTY = {
   required_experience: '', required_education: '',
   has_company_logo: false, has_questions: false, telecommuting: false,
 }
+// поле формы, подпись (form.*), группа значений в словаре (значения — как в датасете)
 const SELECTS = [
-  ['employment_type', 'Тип занятости', EMPLOYMENT],
-  ['required_experience', 'Требуемый опыт', EXPERIENCE],
-  ['required_education', 'Образование', EDUCATION],
+  ['employment_type', 'employment', 'employment'],
+  ['required_experience', 'experience', 'experience'],
+  ['required_education', 'education', 'education'],
 ]
 const CHECK_DELAY_MS = 800
 
@@ -27,6 +29,7 @@ export default function VacancyForm() {
   const { id } = useParams()        // есть id — правка, нет — новая вакансия
   const editing = Boolean(id)
   const { user } = useAuth()
+  const { t, cat, lang } = useI18n()
   const navigate = useNavigate()
   const [form, setForm] = useState(editing ? null : { ...EMPTY, company: user.company || '' })
   const [check, setCheck] = useState(null)        // последний результат модели
@@ -65,7 +68,7 @@ export default function VacancyForm() {
       }
     }, CHECK_DELAY_MS)
     return () => clearTimeout(timer)  // напечатали ещё — старый таймер отменяется
-  }, [form, ready])
+  }, [form, ready, lang])  // lang: причины модели приходят на языке интерфейса
 
   const set = name => e => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value
@@ -104,17 +107,15 @@ export default function VacancyForm() {
   return (
     <>
       <Masthead
-        title={editing ? 'Правка вакансии' : 'Новая вакансия'}
-        lead={editing
-          ? 'После сохранения модель проверит вакансию заново. Если индекс доверия упадёт ниже порога, её снова посмотрит модератор.'
-          : 'Модель проверяет вакансию, пока вы её пишете. Вакансии с высоким индексом доверия публикуются сразу, остальные сначала смотрит модератор.'}
+        title={t(editing ? 'form.editTitle' : 'form.newTitle')}
+        lead={t(editing ? 'form.editLead' : 'form.newLead')}
       >
         {!editing && (
           <div className="demo-fill">
             <Sparkles size={18} aria-hidden="true" />
-            <span>Для демонстрации:</span>
-            <button type="button" className="chip on-brand" onClick={() => fillExample('real')}>настоящая вакансия</button>
-            <button type="button" className="chip on-brand" onClick={() => fillExample('fake')}>фейковая</button>
+            <span>{t('form.demo')}</span>
+            <button type="button" className="chip on-brand" onClick={() => fillExample('real')}>{t('form.demoReal')}</button>
+            <button type="button" className="chip on-brand" onClick={() => fillExample('fake')}>{t('form.demoFake')}</button>
           </div>
         )}
       </Masthead>
@@ -126,27 +127,27 @@ export default function VacancyForm() {
           <div className="form-grid">
             <form className="panel form" onSubmit={submit} noValidate>
               <fieldset>
-                <legend>Должность</legend>
-                <Field label="Название должности" required error={fieldErrors.title}>
+                <legend>{t('form.position')}</legend>
+                <Field label={t('form.title')} required error={fieldErrors.title}>
                   <input value={form.title} onChange={set('title')} maxLength={150} />
                 </Field>
                 <div className="two">
-                  <Field label="Компания" error={fieldErrors.company}>
+                  <Field label={t('form.company')} error={fieldErrors.company}>
                     <input value={form.company} onChange={set('company')} maxLength={120} />
                   </Field>
-                  <Field label="Город" error={fieldErrors.location}>
+                  <Field label={t('form.city')} error={fieldErrors.location}>
                     <input value={form.location} onChange={set('location')} maxLength={120} />
                   </Field>
                 </div>
-                <Field label="Зарплата" hint="Например, 400 000–600 000 ₸" error={fieldErrors.salary_range}>
+                <Field label={t('form.salary')} hint={t('form.salaryHint')} error={fieldErrors.salary_range}>
                   <input value={form.salary_range} onChange={set('salary_range')} maxLength={60} />
                 </Field>
                 <div className="three">
-                  {SELECTS.map(([name, text, options]) => (
-                    <Field key={name} label={text} error={fieldErrors[name]}>
+                  {SELECTS.map(([name, text, group]) => (
+                    <Field key={name} label={t(`form.${text}`)} error={fieldErrors[name]}>
                       <select value={form[name]} onChange={set(name)}>
-                        <option value="">Не указано</option>
-                        {Object.entries(options).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+                        <option value="">{t('common.notSpecified')}</option>
+                        {Object.keys(ru[group]).map(value => <option key={value} value={value}>{cat(group, value)}</option>)}
                       </select>
                     </Field>
                   ))}
@@ -154,34 +155,34 @@ export default function VacancyForm() {
               </fieldset>
 
               <fieldset>
-                <legend>Текст вакансии</legend>
-                <Field label="Описание" required hint="Не меньше 30 символов" error={fieldErrors.description}>
+                <legend>{t('form.textSection')}</legend>
+                <Field label={t('form.description')} required hint={t('form.descriptionHint')} error={fieldErrors.description}>
                   <textarea rows={7} value={form.description} onChange={set('description')} maxLength={10000} />
                 </Field>
-                <Field label="Требования к кандидату" error={fieldErrors.requirements}>
+                <Field label={t('form.requirements')} error={fieldErrors.requirements}>
                   <textarea rows={3} value={form.requirements} onChange={set('requirements')} maxLength={5000} />
                 </Field>
-                <Field label="Условия и бонусы" error={fieldErrors.benefits}>
+                <Field label={t('form.benefits')} error={fieldErrors.benefits}>
                   <textarea rows={3} value={form.benefits} onChange={set('benefits')} maxLength={5000} />
                 </Field>
-                <Field label="О компании" error={fieldErrors.company_profile}>
+                <Field label={t('form.profile')} error={fieldErrors.company_profile}>
                   <textarea rows={3} value={form.company_profile} onChange={set('company_profile')} maxLength={5000} />
                 </Field>
               </fieldset>
 
               <fieldset className="checks">
-                <legend>Дополнительно</legend>
-                <label><input type="checkbox" checked={form.has_company_logo} onChange={set('has_company_logo')} />У компании есть логотип</label>
-                <label><input type="checkbox" checked={form.has_questions} onChange={set('has_questions')} />Есть вопросы к кандидату</label>
-                <label><input type="checkbox" checked={form.telecommuting} onChange={set('telecommuting')} />Удалённая работа</label>
+                <legend>{t('form.extra')}</legend>
+                <label><input type="checkbox" checked={form.has_company_logo} onChange={set('has_company_logo')} />{t('form.hasLogo')}</label>
+                <label><input type="checkbox" checked={form.has_questions} onChange={set('has_questions')} />{t('form.hasQuestions')}</label>
+                <label><input type="checkbox" checked={form.telecommuting} onChange={set('telecommuting')} />{t('form.remote')}</label>
               </fieldset>
 
               {error && <ErrorNote>{error}</ErrorNote>}
               <div className="row">
                 <button className="btn primary big" disabled={busy}>
-                  {busy ? 'Сохраняем…' : editing ? 'Сохранить изменения' : 'Опубликовать'}
+                  {t(busy ? 'form.saving' : editing ? 'form.save' : 'form.publish')}
                 </button>
-                {editing && <button type="button" className="btn ghost big" onClick={() => navigate(-1)}>Отмена</button>}
+                {editing && <button type="button" className="btn ghost big" onClick={() => navigate(-1)}>{t('common.cancel')}</button>}
               </div>
             </form>
 
@@ -194,14 +195,14 @@ export default function VacancyForm() {
   )
 }
 
-const LANGUAGES = { ru: 'русском', kk: 'казахском' }
-
 function LiveCheck({ ready, check, checking, exampleLabel, noProfile }) {
+  const { t } = useI18n()
+  const language = check?.text?.language
   let body
   if (!ready) {
-    body = <p className="muted">Заполните название и описание — модель оценит вакансию, пока вы пишете.</p>
+    body = <p className="muted">{t('form.checkEmpty')}</p>
   } else if (!check) {
-    body = <p className="muted">Проверяем…</p>
+    body = <p className="muted">{t('form.checking')}</p>
   } else if (check.error) {
     body = <ErrorNote>{check.error}</ErrorNote>
   } else {
@@ -210,51 +211,46 @@ function LiveCheck({ ready, check, checking, exampleLabel, noProfile }) {
       <div className="live-score">
         <TrustTile prob={check.fake_prob} code={code} />
         <p className={`verdict ${code}`}>
-          {code === 'live' ? 'Появится в ленте сразу после публикации' : 'Перед публикацией вакансию проверит модератор'}
+          {t(code === 'live' ? 'form.willPublish' : 'form.willReview')}
           <small className="muted">
-            Индекс доверия {trust(check.fake_prob)} из 100{checking && ', обновляется…'}
+            {t('trust.index', { n: trust(check.fake_prob) })}{checking && t('form.updating')}
           </small>
         </p>
       </div>
       {exampleLabel && !checking && <ExampleTruth label={exampleLabel} code={code} />}
-      {LANGUAGES[check.text?.language] && (
+      {(language === 'ru' || language === 'kk') && (
         <p className="muted small">
-          Текст на {LANGUAGES[check.text.language]}: модель обучена на английских вакансиях,
-          поэтому слова сопоставляются с её словарём. Распознано слов: {check.text.matched}.
+          {t('form.language', { language: t(`form.languages.${language}`), n: check.text.matched })}
         </p>
       )}
       {code !== 'live' && noProfile && (
         <p className="tip">
           <Lightbulb size={18} aria-hidden="true" />
-          Добавьте пару предложений в поле «О компании». У мошеннических вакансий его почти
-          никогда нет, поэтому без него модель относится к вакансии строже.
+          {t('form.profileTip')}
         </p>
       )}
-      <h3>Что влияет сильнее всего</h3>
+      <h3>{t('form.strongest')}</h3>
       <Reasons reasons={check.reasons} compact />
     </>
   }
   return (
     <aside className="panel live-check" aria-live="polite">
-      <h2>Проверка модели</h2>
+      <h2>{t('form.checkTitle')}</h2>
       {body}
-      <p className="muted small">Проверка ничего не сохраняет.</p>
+      <p className="muted small">{t('form.nothingSaved')}</p>
     </aside>
   )
 }
 
 // Для примеров из датасета известен правильный ответ — показываем, совпал ли с ним ответ модели
 function ExampleTruth({ label, code }) {
+  const { t } = useI18n()
   const modelSaysFake = code !== 'live'
   const right = modelSaysFake === (label === 'fake')
   return (
     <p className={`truth ${right ? 'right' : 'wrong'}`}>
-      В датасете эта вакансия {label === 'fake' ? 'фейковая' : 'настоящая'}.{' '}
-      {right
-        ? 'Модель ответила верно.'
-        : label === 'fake'
-          ? 'Модель её пропустила: так бывает примерно с каждым пятым фейком (полнота около 80 %). Такие вакансии ловят модератор и жалобы.'
-          : 'Модель подняла ложную тревогу: вакансию проверит модератор и одобрит.'}
+      {t(label === 'fake' ? 'form.truthFake' : 'form.truthReal')}{' '}
+      {t(right ? 'form.truthRight' : label === 'fake' ? 'form.truthMissed' : 'form.truthFalseAlarm')}
     </p>
   )
 }

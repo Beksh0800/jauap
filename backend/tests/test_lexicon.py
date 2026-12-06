@@ -5,7 +5,7 @@ import pytest
 from ru_kz_samples import SAMPLES
 
 from jauap.ml.lexicon import bridge, lookup
-from jauap.ml.predictor import Predictor
+from jauap.ml.predictor import Predictor, render_reasons
 
 
 def test_lookup_handles_endings():
@@ -42,4 +42,4 @@ def test_ru_kz_real_vacancies_are_published(predictor, sample):
 
 def test_explanation_shows_original_word(predictor):
     _, reasons, _ = predictor.analyze(SAMPLES[4])  # «Работа на дому…»
-    assert any("«заработок» (money)" in r["label"] for r in reasons)
+    assert any("«заработок» (money)" in r["label"] for r in render_reasons(reasons))

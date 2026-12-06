@@ -3,6 +3,7 @@ from flask import Blueprint, abort, current_app, jsonify, request
 
 from ..dashboard import ghost_vacancies, model_effectiveness
 from ..extensions import db
+from ..i18n import t
 from ..models import Vacancy, now
 from ..security import login_required
 from ..validation import ValidationError, clean, json_body
@@ -52,7 +53,7 @@ def decide(vid):
     data = clean(json_body(), {"decision": {"required": True, "choices": ["approved", "rejected"]},
                                "comment": {"max": 500}})
     if data["decision"] == "rejected" and not data["comment"]:
-        raise ValidationError({"comment": "Укажите причину отказа — её увидит работодатель"})
+        raise ValidationError({"comment": t("reject_reason")})
     v.status, v.moderator_comment, v.moderated_at = data["decision"], data["comment"], now()
     resolve_complaints(v)
     db.session.commit()

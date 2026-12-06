@@ -2,6 +2,7 @@
 from flask import Blueprint, abort, jsonify
 
 from ..extensions import db, limiter
+from ..i18n import t
 from ..models import User
 from ..security import current_user, login_required, login_user, logout_user
 from ..validation import clean, json_body
@@ -24,7 +25,7 @@ def register():
     data = clean(json_body(), REGISTER_RULES)
     data["email"] = data["email"].lower()
     if User.query.filter_by(email=data["email"]).first():
-        abort(409, "Пользователь с таким e-mail уже есть")
+        abort(409, t("email_taken"))
     user = User(email=data["email"], name=data["name"], role=data["role"],
                 company=data["company"] if data["role"] == "employer" else "")
     user.set_password(data["password"])
@@ -42,7 +43,7 @@ def login():
     user = User.query.filter_by(email=email).first()
     # Одинаковое сообщение для «нет такого e-mail» и «неверный пароль»: не подсказываем, что есть в базе
     if user is None or not user.check_password(str(data.get("password", ""))):
-        abort(401, "Неверный e-mail или пароль")
+        abort(401, t("bad_login"))
     login_user(user)
     return jsonify(user.to_dict())
 

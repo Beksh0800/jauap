@@ -2,18 +2,19 @@
 import { Banknote, Briefcase, Clock, Heart, MapPin, Wifi } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ago, api, place, plain } from '../api'
-import { EMPLOYMENT, label } from '../labels'
+import { api, place, plain } from '../api'
+import { useI18n } from '../i18n-context'
 import { useToast } from '../toast-context'
 import { TrustTile } from './Trust.jsx'
 
 export function VacancyMeta({ v }) {
+  const { t, cat, fmt } = useI18n()
   const items = [
     v.location && [MapPin, place(v.location)],
-    v.employment_type && [Briefcase, label(EMPLOYMENT, v.employment_type)],
-    v.telecommuting && [Wifi, 'Удалённо'],
+    v.employment_type && [Briefcase, cat('employment', v.employment_type)],
+    v.telecommuting && [Wifi, t('common.remote')],
     v.salary_range && [Banknote, v.salary_range],
-    v.created_at && [Clock, ago(v.created_at)],
+    v.created_at && [Clock, fmt.ago(v.created_at)],
   ].filter(Boolean)
   return (
     <ul className="meta">
@@ -40,6 +41,7 @@ export default function VacancyRow({ v, children, actions, dim = false }) {
 // Сердечко «в избранное» для соискателя
 export function SaveButton({ vacancyId, saved, onChange, withText = false }) {
   const toast = useToast()
+  const { t } = useI18n()
   const [busy, setBusy] = useState(false)
 
   const toggle = async () => {
@@ -47,7 +49,7 @@ export function SaveButton({ vacancyId, saved, onChange, withText = false }) {
     try {
       await api(`/vacancies/${vacancyId}/saved`, saved ? { method: 'DELETE' } : { method: 'PUT', body: {} })
       onChange(!saved)
-      toast(saved ? 'Убрано из избранного' : 'Добавлено в избранное')
+      toast(t(saved ? 'save.removed' : 'save.added'))
     } catch (e) {
       toast(e.message, 'error')
     } finally {
@@ -55,7 +57,7 @@ export function SaveButton({ vacancyId, saved, onChange, withText = false }) {
     }
   }
 
-  const text = saved ? 'В избранном' : 'В избранное'
+  const text = t(saved ? 'save.saved' : 'save.add')
   return (
     <button type="button" className={`save ${saved ? 'on' : ''} ${withText ? 'with-text' : ''}`}
             onClick={toggle} disabled={busy} aria-pressed={saved}

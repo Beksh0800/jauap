@@ -3,14 +3,16 @@
 import { Flag, Ghost, ListChecks } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { api, pct, plain } from '../api'
+import { api, plain } from '../api'
 import Flow from '../components/Flow.jsx'
 import Histogram from '../components/Histogram.jsx'
 import { ErrorNote, Masthead, Skeleton } from '../components/UI.jsx'
 import VacancyRow from '../components/VacancyRow.jsx'
+import { useI18n } from '../i18n-context'
 import { useToast } from '../toast-context'
 
 export default function Dashboard() {
+  const { t, tp, fmt } = useI18n()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
@@ -23,20 +25,21 @@ export default function Dashboard() {
   if (!data) return <div className="page"><Skeleton /></div>
 
   const m = data.model
-  const t = data.test_metrics
+  const test = data.test_metrics
+  const { pct } = fmt
 
   return (
     <>
       <Masthead
         wide
-        title={<>Модель проверила {m.checked} вакансий. {m.pending ? `Вам осталось ${m.pending}.` : 'Очередь пуста.'}</>}
-        lead={`${m.auto_published} опубликованы без ручной проверки — это ${pct(m.workload_saved)} потока, который не пришлось читать. Самые подозрительные стоят в очереди первыми.`}
+        title={tp('dashboard.title', m.checked) + (m.pending ? t('dashboard.left', { n: m.pending }) : t('dashboard.queueEmpty'))}
+        lead={t('dashboard.lead', { auto: m.auto_published, share: pct(m.workload_saved) })}
       >
         <div className="row wrap">
-          {m.pending > 0 && <Link to="/moderation/queue" className="btn gold big"><ListChecks size={20} />Открыть очередь</Link>}
+          {m.pending > 0 && <Link to="/moderation/queue" className="btn gold big"><ListChecks size={20} />{t('dashboard.openQueue')}</Link>}
           {data.complaints > 0 && (
             <Link to="/moderation/queue" state={{ tab: 'complaints' }} className="btn on-brand big">
-              <Flag size={20} />Жалобы: {data.complaints}
+              <Flag size={20} />{t('dashboard.complaints', { n: data.complaints })}
             </Link>
           )}
         </div>
@@ -44,49 +47,49 @@ export default function Dashboard() {
 
       <div className="page grid">
         <section className="panel span-2">
-          <h2>Как модель разделила поток</h2>
+          <h2>{t('dashboard.flowTitle')}</h2>
           <Flow m={m} />
         </section>
 
         <section className="panel">
-          <h2>Модель на практике и на тесте</h2>
+          <h2>{t('dashboard.compareTitle')}</h2>
           <table className="compare">
             <thead>
-              <tr><th /><th>На практике</th><th>На тестовой выборке</th></tr>
+              <tr><th /><th>{t('dashboard.practice')}</th><th>{t('dashboard.test')}</th></tr>
             </thead>
             <tbody>
               <tr>
-                <th>Точность<small>из тревог модели — настоящие фейки</small></th>
-                <td>{pct(m.precision, 1)}</td><td>{pct(t.Precision, 1)}</td>
+                <th>{t('dashboard.precision')}<small>{t('dashboard.precisionHint')}</small></th>
+                <td>{pct(m.precision, 1)}</td><td>{pct(test.Precision, 1)}</td>
               </tr>
               <tr>
-                <th>Полнота<small>сколько фейков модель поймала</small></th>
-                <td>{pct(m.recall, 1)}</td><td>{pct(t.Recall, 1)}</td>
+                <th>{t('dashboard.recall')}<small>{t('dashboard.recallHint')}</small></th>
+                <td>{pct(m.recall, 1)}</td><td>{pct(test.Recall, 1)}</td>
               </tr>
             </tbody>
           </table>
           <p className="note">
-            «На практике» — сравнение с решениями модератора ({m.decided} разобранных тревог
-            и {m.missed} пропущенных фейков). При вероятности от{' '}
-            {pct(data.thresholds.fake_from)} модератор согласился с моделью в{' '}
-            {m.levels.fake.rejected} из {m.levels.fake.decided} случаев.
+            {t('dashboard.compareNote', {
+              decided: m.decided, missed: m.missed, from: pct(data.thresholds.fake_from),
+              agreed: m.levels.fake.rejected, total: m.levels.fake.decided,
+            })}
           </p>
         </section>
 
         <section className="panel">
-          <h2>Распределение вероятностей</h2>
+          <h2>{t('dashboard.histTitle')}</h2>
           <Histogram bins={m.histogram} reviewFrom={data.thresholds.review_from}
                      fakeFrom={data.thresholds.fake_from} />
         </section>
 
         <section className="panel">
-          <h2>Самые подозрительные</h2>
+          <h2>{t('dashboard.suspiciousTitle')}</h2>
           {data.top_suspicious.length === 0
-            ? <p className="muted">Подозрительных вакансий в очереди нет.</p>
+            ? <p className="muted">{t('dashboard.noSuspicious')}</p>
             : <ul className="sheet flat">
                 {data.top_suspicious.map(v => <VacancyRow key={v.id} v={v} />)}
               </ul>}
-          <Link to="/moderation/queue" className="more">Вся очередь</Link>
+          <Link to="/moderation/queue" className="more">{t('dashboard.wholeQueue')}</Link>
         </section>
 
         <Ghosts ghosts={data.ghosts} days={data.ghost_days} onChange={load} />
@@ -98,17 +101,18 @@ export default function Dashboard() {
 // «Призрачные» вакансии: на отклики не отвечают дольше N дней — нарушение правила «Жауап»
 function Ghosts({ ghosts, days, onChange }) {
   const toast = useToast()
+  const { t } = useI18n()
   const [busy, setBusy] = useState(null)
 
   const takeDown = async g => {
-    if (!window.confirm(`Снять с публикации «${plain(g.title)}»?`)) return
+    if (!window.confirm(t('dashboard.confirmTakeDown', { title: plain(g.title) }))) return
     setBusy(g.id)
     try {
       await api(`/moderation/${g.id}`, {
         method: 'PATCH',
-        body: { decision: 'rejected', comment: `Призрачная вакансия: нет ответа на отклики ${g.days} дн.` },
+        body: { decision: 'rejected', comment: t('dashboard.ghostComment', { days: g.days }) },
       })
-      toast('Вакансия снята с публикации')
+      toast(t('dashboard.takenDown'))
       onChange()
     } catch (e) {
       toast(e.message, 'error')
@@ -119,20 +123,20 @@ function Ghosts({ ghosts, days, onChange }) {
 
   return (
     <section className="panel">
-      <h2><Ghost size={20} />Призрачные вакансии <span className="muted">{ghosts.length}</span></h2>
-      <p className="muted">Опубликованы, но на отклики не отвечают дольше {days} дней.</p>
+      <h2><Ghost size={20} />{t('dashboard.ghostsTitle')} <span className="muted">{ghosts.length}</span></h2>
+      <p className="muted">{t('dashboard.ghostsLead', { days })}</p>
       {ghosts.length === 0
-        ? <p>Все работодатели отвечают вовремя.</p>
+        ? <p>{t('dashboard.noGhosts')}</p>
         : <ul className="list">
             {ghosts.map(g => (
               <li key={g.id}>
                 <div className="grow">
                   <Link to={`/vacancy/${g.id}`} className="item-title">{plain(g.title)}</Link>
-                  <span className="muted small">{g.company}, {g.waiting} без ответа {g.days} дн.</span>
+                  <span className="muted small">{t('dashboard.ghostLine', { company: g.company, n: g.waiting, days: g.days })}</span>
                 </div>
                 <button className="btn ghost danger" disabled={busy === g.id}
                         onClick={() => takeDown(g)}>
-                  Снять с публикации
+                  {t('dashboard.takeDown')}
                 </button>
               </li>
             ))}

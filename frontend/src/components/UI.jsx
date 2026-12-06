@@ -1,4 +1,5 @@
 // Общие элементы страниц: фирменная шапка страницы, загрузка, пустое состояние.
+import { useI18n } from '../i18n-context'
 
 // Ультрамариновая шапка, которой открывается каждая страница. children — под заголовком
 // (поиск, кнопки); aside — справа (например, большой индекс доверия).
@@ -20,8 +21,9 @@ export function Masthead({ title, lead, children, aside, top, wide = false }) {
 
 // Заглушка на время загрузки: серые строки вместо «Загрузка…»
 export function Skeleton({ rows = 4 }) {
+  const { t } = useI18n()
   return (
-    <div className="sheet" aria-busy="true" aria-label="Загрузка">
+    <div className="sheet" aria-busy="true" aria-label={t('common.loading')}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="skeleton-row">
           <span className="sk sk-tile" />

@@ -4,16 +4,22 @@
 import { ChevronLeft, ChevronRight, SearchX, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { api, plural } from '../api'
+import { api } from '../api'
 import { useAuth } from '../auth-context'
 import { ErrorNote, Masthead, Skeleton, Empty } from '../components/UI.jsx'
 import VacancyRow, { SaveButton } from '../components/VacancyRow.jsx'
-import { EMPLOYMENT, EXPERIENCE } from '../labels'
+import ru from '../i18n/ru'
+import { useI18n } from '../i18n-context'
+
+// Значения фильтров — ключи категорий датасета (подписи берутся из словаря)
+const EMPLOYMENT = Object.keys(ru.employment)
+const EXPERIENCE = Object.keys(ru.experience)
 
 const PER_PAGE = 12
 
 export default function Feed() {
   const { user } = useAuth()
+  const { t, tp, cat } = useI18n()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') || ''
   const types = params.getAll('type')
@@ -55,45 +61,42 @@ export default function Feed() {
 
   return (
     <>
-      <Masthead
-        title="Только живые вакансии"
-        lead="Каждую вакансию проверяет модель, подозрительные — ещё и модератор. Рядом с каждой стоит индекс доверия: чем он выше, тем спокойнее можно откликаться."
-      >
+      <Masthead title={t('feed.title')} lead={t('feed.lead')}>
         <form className="search" role="search"
               onSubmit={e => { e.preventDefault(); update({ q: text.trim() }) }}>
           <Search size={22} aria-hidden="true" />
           <input value={text} onChange={e => setText(e.target.value)} type="search"
-                 placeholder="Должность, город, компания или слово из описания" aria-label="Поиск" />
-          <button className="btn gold">Найти</button>
+                 placeholder={t('feed.searchPlaceholder')} aria-label={t('feed.searchLabel')} />
+          <button className="btn gold">{t('feed.search')}</button>
         </form>
       </Masthead>
 
       <div className="page">
-        <div className="filters" aria-label="Фильтры">
+        <div className="filters" aria-label={t('feed.filters')}>
           <div className="chips">
-            {Object.entries(EMPLOYMENT).map(([value, text]) => (
+            {EMPLOYMENT.map(value => (
               <button key={value} type="button" aria-pressed={types.includes(value)}
-                      className="chip" onClick={() => toggleType(value)}>{text}</button>
+                      className="chip" onClick={() => toggleType(value)}>{cat('employment', value)}</button>
             ))}
             <button type="button" className="chip" aria-pressed={remote}
-                    onClick={() => update({ remote: !remote })}>Удалённо</button>
+                    onClick={() => update({ remote: !remote })}>{t('common.remote')}</button>
             <button type="button" className="chip" aria-pressed={salary}
-                    onClick={() => update({ salary: !salary })}>С зарплатой</button>
+                    onClick={() => update({ salary: !salary })}>{t('feed.withSalary')}</button>
             <select className={exp ? 'chip-select on' : 'chip-select'} value={exp}
-                    onChange={e => update({ exp: e.target.value })} aria-label="Опыт">
-              <option value="">Любой опыт</option>
-              {Object.entries(EXPERIENCE).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                    onChange={e => update({ exp: e.target.value })} aria-label={t('feed.experience')}>
+              <option value="">{t('feed.anyExperience')}</option>
+              {EXPERIENCE.map(value => <option key={value} value={value}>{cat('experience', value)}</option>)}
             </select>
             {filtered && (
               <button type="button" className="link-btn" onClick={() => { setText(''); setParams({ sort }) }}>
-                <X size={16} />Сбросить
+                <X size={16} />{t('feed.reset')}
               </button>
             )}
           </div>
-          <div className="segmented" role="group" aria-label="Сортировка">
-            {[['new', 'Новые'], ['trust', 'Надёжные']].map(([value, text]) => (
+          <div className="segmented" role="group" aria-label={t('feed.sort')}>
+            {[['new', 'feed.sortNew'], ['trust', 'feed.sortTrust']].map(([value, key]) => (
               <button key={value} type="button" aria-pressed={sort === value}
-                      onClick={() => update({ sort: value })}>{text}</button>
+                      onClick={() => update({ sort: value })}>{t(key)}</button>
             ))}
           </div>
         </div>
@@ -101,13 +104,13 @@ export default function Feed() {
         {error && <ErrorNote>{error}</ErrorNote>}
         {!data && !error && <Skeleton rows={6} />}
         {data && data.total === 0 && (
-          <Empty icon={SearchX} title="Ничего не нашлось">
-            <p className="muted">Попробуйте другое слово или уберите часть фильтров.</p>
+          <Empty icon={SearchX} title={t('feed.nothingTitle')}>
+            <p className="muted">{t('feed.nothingText')}</p>
           </Empty>
         )}
         {data && data.total > 0 && <>
           <p className="count">
-            {filtered ? 'Найдено' : 'В ленте'} <b>{data.total}</b> {plural(data.total, 'вакансия', 'вакансии', 'вакансий')}
+            {t(filtered ? 'feed.found' : 'feed.inFeed')} <b>{data.total}</b> {tp('feed.vacancies', data.total)}
           </p>
           <ul className="sheet">
             {data.items.map(v => (
@@ -116,11 +119,11 @@ export default function Feed() {
             ))}
           </ul>
           {data.pages > 1 && (
-            <nav className="pager" aria-label="Страницы">
-              <button className="icon-btn" disabled={page <= 1} aria-label="Предыдущая страница"
+            <nav className="pager" aria-label={t('feed.pages')}>
+              <button className="icon-btn" disabled={page <= 1} aria-label={t('feed.prevPage')}
                       onClick={() => update({ page: page - 1 }, false)}><ChevronLeft /></button>
-              <span><b>{page}</b> из {data.pages}</span>
-              <button className="icon-btn" disabled={page >= data.pages} aria-label="Следующая страница"
+              <span><b>{page}</b> {t('feed.pageOf')} {data.pages}</span>
+              <button className="icon-btn" disabled={page >= data.pages} aria-label={t('feed.nextPage')}
                       onClick={() => update({ page: page + 1 }, false)}><ChevronRight /></button>
             </nav>
           )}

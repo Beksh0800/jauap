@@ -3,7 +3,8 @@
 // (live — публикуется сразу, review — нужна проверка, fake — похожа на фейк).
 import { ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { prob as probText, trust } from '../api'
+import { trust } from '../api'
+import { useI18n } from '../i18n-context'
 
 const LEVEL_ICONS = { live: ShieldCheck, review: ShieldAlert, fake: ShieldX }
 
@@ -19,9 +20,10 @@ export function TrustMeter({ prob, code }) {
 
 // Компактная плитка для строк списков: число и шкала
 export function TrustTile({ prob, code }) {
+  const { t, fmt } = useI18n()
   return (
-    <div className={`trust-tile ${code}`} title={`Вероятность фейка: ${probText(prob)}`}>
-      <span className="trust-num" aria-label={`Индекс доверия ${trust(prob)} из 100`}>{trust(prob)}</span>
+    <div className={`trust-tile ${code}`} title={t('trust.fakeProb', { p: fmt.prob(prob) })}>
+      <span className="trust-num" aria-label={t('trust.index', { n: trust(prob) })}>{trust(prob)}</span>
       <TrustMeter prob={prob} code={code} />
     </div>
   )
@@ -40,17 +42,18 @@ export function LevelBadge({ level }) {
 // Большой индекс на странице вакансии. Число один раз «набегает» при открытии —
 // единственная анимация на странице, она привлекает внимание к решению модели.
 export function TrustHero({ prob, level }) {
+  const { t } = useI18n()
   const target = trust(prob)
   const shown = useCountUp(target)
   return (
     <div className={`trust-hero ${level.code}`}>
       <span className="trust-hero-num" aria-hidden="true">{shown}</span>
       <div className="trust-hero-side">
-        <span className="trust-hero-label">индекс доверия из 100</span>
+        <span className="trust-hero-label">{t('trust.heroLabel')}</span>
         <TrustMeter prob={prob} code={level.code} />
         <LevelBadge level={level} />
       </div>
-      <span className="visually-hidden">Индекс доверия {target} из 100, {level.text}</span>
+      <span className="visually-hidden">{t('trust.index', { n: target })}, {level.text}</span>
     </div>
   )
 }
@@ -77,14 +80,15 @@ function useCountUp(target, ms = 900) {
 // «Почему модель так решила»: вклад признаков (SHAP). Полоса вправо тянет к «фейку»,
 // влево — к «живой»; длина — сила влияния.
 export function Reasons({ reasons, compact = false }) {
-  if (!reasons?.length) return <p className="muted">Модель не выделила заметных признаков.</p>
+  const { t } = useI18n()
+  if (!reasons?.length) return <p className="muted">{t('trust.noReasons')}</p>
   const max = Math.max(...reasons.map(r => Math.abs(r.value)))
   return (
     <>
       {!compact && (
         <div className="reasons-axis" aria-hidden="true">
           <span />
-          <span className="axis"><span className="to-real">к «живой»</span><span className="to-fake">к «фейку»</span></span>
+          <span className="axis"><span className="to-real">{t('trust.toReal')}</span><span className="to-fake">{t('trust.toFake')}</span></span>
         </div>
       )}
       <ul className={compact ? 'reasons compact' : 'reasons'}>
@@ -95,7 +99,7 @@ export function Reasons({ reasons, compact = false }) {
               <span className={`bar ${r.value > 0 ? 'to-fake' : 'to-real'}`}
                     style={{ width: `${(Math.abs(r.value) / max) * 50}%` }} />
             </span>
-            <span className="visually-hidden">{r.value > 0 ? 'за фейк' : 'за живую'}</span>
+            <span className="visually-hidden">{t(r.value > 0 ? 'trust.forFake' : 'trust.forReal')}</span>
           </li>
         ))}
       </ul>

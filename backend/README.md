@@ -14,6 +14,8 @@ python -m pytest -q       # тесты
 Демо-пользователи (пароль `demo12345`): `moderator@jauap.kz`, `employer@jauap.kz`, `employer2@jauap.kz`,
 `seeker@jauap.kz`, `seeker2@jauap.kz`.
 Пересоздать базу: `flask --app run seed --reset`.
+Обновить объяснения модели у вакансий, сохранённых до перевода на казахский: `flask --app run recheck`
+(вероятность и статус вакансий не меняются).
 
 Переменные окружения: `SECRET_KEY` (обязательна при `JAUAP_ENV=production`), `DATABASE_URL`
 (по умолчанию SQLite `instance/jauap.db`; для PostgreSQL — `postgresql://user:pass@host/db`).
@@ -29,6 +31,7 @@ jauap/models.py        таблицы: User, Vacancy, Application, Complaint, Sa
 jauap/security.py      сессия, роли (@login_required), защита от CSRF, заголовки
 jauap/validation.py    проверка входных данных
 jauap/errors.py        единый формат ошибок {"error": "..."}
+jauap/i18n.py          тексты ответов на русском и казахском, язык — из Accept-Language
 jauap/ml/              признаки и модель XGBoost (Predictor)
 jauap/api/             маршруты API по модулям
 jauap/dashboard.py     сводка модератора: эффективность модели, призрачные вакансии
@@ -36,6 +39,13 @@ jauap/spa.py           раздача собранного клиента ../fro
 jauap/seed.py          команда заполнения демо-данными
 tests/                 pytest
 ```
+
+## Язык ответов
+
+Язык берётся из заголовка `Accept-Language` (`ru` или `kk`, по умолчанию `ru`). На нём приходят
+ошибки, уровень риска (`level.text`), причины жалоб и объяснения модели. В базе объяснение хранится
+как признак и его значение (`{"feature", "x", "value"}`), а фраза собирается при ответе.
+Названия категорий датасета есть и в `jauap/i18n.py` (для объяснений), и в словарях клиента.
 
 ## API
 

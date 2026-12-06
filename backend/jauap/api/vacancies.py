@@ -4,8 +4,9 @@ from flask import Blueprint, abort, current_app, jsonify, request
 from sqlalchemy import func, or_
 
 from ..extensions import db, limiter
+from ..i18n import t
 from ..ml.features import CATEGORIES
-from ..ml.predictor import load_test_rows, row_to_vacancy
+from ..ml.predictor import load_test_rows, render_reasons, row_to_vacancy
 from ..models import LIVE_STATUSES, Application, SavedVacancy, Vacancy, now
 from ..security import current_user, login_required
 from ..validation import clean, json_body, page_args
@@ -171,7 +172,8 @@ def predict():
              for k, r in VACANCY_RULES.items()}
     data = clean(json_body(), rules)
     prob, reasons, text_info = predictor().analyze(data)
-    return jsonify(fake_prob=round(prob, 3), level=predictor().level(prob), reasons=reasons,
+    return jsonify(fake_prob=round(prob, 3), level=predictor().level(prob),
+                   reasons=render_reasons(reasons),
                    text=text_info)
 
 
@@ -183,7 +185,7 @@ def example(kind):
         abort(404)
     cfg = current_app.config
     if not cfg["DATA_CSV"].exists():
-        abort(404, "Файл датасета не найден (data/fake_job_postings.csv)")
+        abort(404, t("no_dataset"))
     rows = load_test_rows(cfg["DATA_CSV"], cfg["MODEL_DIR"] / "test_ids.json")
     row = rows[rows.fraudulent == (kind == "fake")].sample(1).iloc[0]
     # vacancy — поля для формы; label — настоящая метка из датасета, чтобы сравнить с моделью

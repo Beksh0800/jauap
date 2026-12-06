@@ -4,25 +4,19 @@
 import { ArrowLeft, Check, Flag, Pencil, TriangleAlert, Minus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { api, date, plain, prob, trust } from '../api'
+import { api, plain, trust } from '../api'
 import { useAuth } from '../auth-context'
+import { useI18n } from '../i18n-context'
 import ModerationActions from '../components/ModerationActions.jsx'
 import { Reasons, TrustHero } from '../components/Trust.jsx'
 import { Empty, ErrorNote, Skeleton } from '../components/UI.jsx'
 import { SaveButton, VacancyMeta } from '../components/VacancyRow.jsx'
-import { EDUCATION, EMPLOYMENT, EXPERIENCE, label } from '../labels'
 import { useToast } from '../toast-context'
-
-const STATUS = {
-  published: 'Опубликована автоматически',
-  review: 'На проверке у модератора',
-  approved: 'Одобрена модератором',
-  rejected: 'Снята с публикации',
-}
 
 export default function VacancyPage() {
   const { id } = useParams()
   const { user } = useAuth()
+  const { t, lang } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const notice = location.state?.notice  // 'created' | 'edited' — пришли сразу после сохранения
@@ -31,7 +25,7 @@ export default function VacancyPage() {
 
   useEffect(() => {
     api(`/vacancies/${id}`).then(setV).catch(e => setError(e.message))
-  }, [id, user])
+  }, [id, user, lang])  // lang: причины модели и уровень приходят с сервера на языке интерфейса
 
   // Ссылка «Откликов: N» из кабинета ведёт на #applications — прокручиваем, когда блок появился
   const loaded = Boolean(v)
@@ -40,9 +34,9 @@ export default function VacancyPage() {
   }, [loaded, location.hash])
 
   if (error) {
-    return <div className="page"><Empty icon={TriangleAlert} title="Вакансия не найдена">
-      <p className="muted">Возможно, её сняли с публикации или удалили.</p>
-      <Link to="/" className="btn primary">К вакансиям</Link>
+    return <div className="page"><Empty icon={TriangleAlert} title={t('vacancy.notFoundTitle')}>
+      <p className="muted">{t('vacancy.notFoundText')}</p>
+      <Link to="/" className="btn primary">{t('common.toFeed')}</Link>
     </Empty></div>
   }
   if (!v) return <div className="page"><Skeleton rows={3} /></div>
@@ -55,11 +49,11 @@ export default function VacancyPage() {
       <section className="masthead vacancy-head">
         <div className="masthead-in">
           <div className="masthead-main">
-            <button className="back" onClick={() => navigate(-1)}><ArrowLeft size={18} />Назад</button>
+            <button className="back" onClick={() => navigate(-1)}><ArrowLeft size={18} />{t('common.back')}</button>
             <h1 className="v-title">{plain(v.title)}</h1>
             {v.company && <p className="v-company">{v.company}</p>}
             <VacancyMeta v={v} />
-            <p className={`status-pill ${v.status}`}>{STATUS[v.status]}</p>
+            <p className={`status-pill ${v.status}`}>{t(`vacancy.status.${v.status}`)}</p>
           </div>
           <div className="masthead-aside">
             <TrustHero prob={v.fake_prob} level={v.level} />
@@ -87,23 +81,21 @@ export default function VacancyPage() {
 }
 
 function Notice({ kind, live }) {
-  const text = live
-    ? (kind === 'edited' ? 'Изменения сохранены, вакансия в ленте.' : 'Вакансия опубликована и уже видна в ленте.')
-    : (kind === 'edited'
-        ? 'Изменения сохранены. Модель проверила вакансию заново, и её посмотрит модератор.'
-        : 'Вакансия отправлена модератору. Она появится в ленте после проверки.')
+  const { t } = useI18n()
+  const text = t(`vacancy.notice.${kind === 'edited' ? 'edited' : 'created'}${live ? 'Live' : 'Review'}`)
   return <p className={`banner ${live ? 'ok' : 'wait'}`} role="status">{text}</p>
 }
 
 // Действия справа: у каждой роли свои
 function Actions({ v, user, live, update }) {
+  const { t } = useI18n()
   if (user?.role === 'moderator') {
     if (v.status === 'rejected') return null
     return (
       <section className="panel">
-        <h2>Решение модератора</h2>
+        <h2>{t('vacancy.moderatorDecision')}</h2>
         {v.complaints?.length > 0 && v.status !== 'review' && (
-          <p className="muted small">Одобрение оставит вакансию в ленте и закроет жалобы.</p>
+          <p className="muted small">{t('vacancy.approveClosesComplaints')}</p>
         )}
         <ModerationActions vacancyId={v.id} canApprove={v.status === 'review' || v.complaints?.length > 0}
                            onDone={updated => update({ ...updated, complaints: [] })} />
@@ -113,15 +105,13 @@ function Actions({ v, user, live, update }) {
   if (v.is_owner) {
     return (
       <section className="panel">
-        <h2>Ваша вакансия</h2>
+        <h2>{t('vacancy.yours')}</h2>
         {v.status === 'rejected' && v.moderator_comment && (
-          <p className="banner bad">Причина: {v.moderator_comment}</p>
+          <p className="banner bad">{t('vacancy.rejectReason', { text: v.moderator_comment })}</p>
         )}
-        <p className="muted small">
-          После правки модель проверит вакансию заново. Если риск вырастет, её снова посмотрит модератор.
-        </p>
+        <p className="muted small">{t('vacancy.editHint')}</p>
         <Link to={`/employer/edit/${v.id}`} className="btn primary wide">
-          <Pencil size={18} />{v.status === 'rejected' ? 'Исправить и отправить снова' : 'Изменить'}
+          <Pencil size={18} />{t(v.status === 'rejected' ? 'vacancy.fixAndResend' : 'vacancy.edit')}
         </Link>
       </section>
     )
@@ -130,9 +120,9 @@ function Actions({ v, user, live, update }) {
   if (!user) {
     return (
       <section className="panel cta">
-        <h2>Подходит?</h2>
-        <p>Войдите как соискатель, чтобы откликнуться. Работодатель обязан ответить на каждый отклик.</p>
-        <Link to="/login" className="btn primary wide">Войти и откликнуться</Link>
+        <h2>{t('vacancy.guestTitle')}</h2>
+        <p>{t('vacancy.guestText')}</p>
+        <Link to="/login" className="btn primary wide">{t('vacancy.guestButton')}</Link>
       </section>
     )
   }
@@ -148,10 +138,9 @@ function Actions({ v, user, live, update }) {
   )
 }
 
-const APP_STATUS = { sent: 'Отклик отправлен, ждём ответа', invited: 'Вас пригласили', declined: 'Отказ' }
-
 function ApplyBox({ v, onApplied }) {
   const toast = useToast()
+  const { t, fmt } = useI18n()
   const [letter, setLetter] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -159,10 +148,10 @@ function ApplyBox({ v, onApplied }) {
   const a = v.my_application
   if (a) {
     return <>
-      <h2>Ваш отклик</h2>
-      <p className={`app-status ${a.status}`}>{APP_STATUS[a.status]}</p>
+      <h2>{t('vacancy.myApplication')}</h2>
+      <p className={`app-status ${a.status}`}>{t(`vacancy.appStatus.${a.status}`)}</p>
       {a.reply && <blockquote className="reply">{a.reply}</blockquote>}
-      <p className="muted small">Отправлен {date(a.created_at)}</p>
+      <p className="muted small">{t('vacancy.sentOn', { date: fmt.date(a.created_at) })}</p>
     </>
   }
 
@@ -172,7 +161,7 @@ function ApplyBox({ v, onApplied }) {
     setError('')
     try {
       onApplied(await api(`/vacancies/${v.id}/applications`, { method: 'POST', body: { cover_letter: letter } }))
-      toast('Отклик отправлен')
+      toast(t('vacancy.applied'))
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -180,11 +169,11 @@ function ApplyBox({ v, onApplied }) {
   }
   return (
     <form className="stack" onSubmit={apply}>
-      <h2>Откликнуться</h2>
+      <h2>{t('vacancy.applyTitle')}</h2>
       <textarea rows={4} value={letter} onChange={e => setLetter(e.target.value)} maxLength={3000}
-                placeholder="Пара слов о себе (необязательно)" aria-label="Сопроводительное письмо" />
-      <button className="btn primary wide" disabled={busy}>{busy ? 'Отправляем…' : 'Откликнуться'}</button>
-      <p className="muted small">Работодатель обязан ответить на каждый отклик.</p>
+                placeholder={t('vacancy.applyPlaceholder')} aria-label={t('vacancy.applyLabel')} />
+      <button className="btn primary wide" disabled={busy}>{t(busy ? 'vacancy.applying' : 'vacancy.apply')}</button>
+      <p className="muted small">{t('vacancy.applyHint')}</p>
       {error && <ErrorNote>{error}</ErrorNote>}
     </form>
   )
@@ -193,6 +182,7 @@ function ApplyBox({ v, onApplied }) {
 // Жалоба: второй рубеж после модели. Вакансия попадёт к модератору.
 function ComplaintBox({ v, onSent }) {
   const toast = useToast()
+  const { t, lang } = useI18n()
   const [open, setOpen] = useState(false)
   const [reasons, setReasons] = useState(null)
   const [reason, setReason] = useState('')
@@ -200,16 +190,18 @@ function ComplaintBox({ v, onSent }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // Причины жалоб приходят с сервера — перезапрашиваем при смене языка
+  useEffect(() => {
+    if (open) api('/complaint-reasons').then(setReasons).catch(e => setError(e.message))
+  }, [open, lang])
+
   if (v.my_complaint) {
-    return <p className="muted small complained"><Flag size={16} />Вы пожаловались. Вакансию проверит модератор.</p>
+    return <p className="muted small complained"><Flag size={16} />{t('vacancy.complained')}</p>
   }
   if (!open) {
     return (
-      <button type="button" className="link-btn danger" onClick={() => {
-        setOpen(true)
-        if (!reasons) api('/complaint-reasons').then(setReasons).catch(e => setError(e.message))
-      }}>
-        <Flag size={16} />Пожаловаться
+      <button type="button" className="link-btn danger" onClick={() => setOpen(true)}>
+        <Flag size={16} />{t('vacancy.complain')}
       </button>
     )
   }
@@ -220,7 +212,7 @@ function ComplaintBox({ v, onSent }) {
     setError('')
     try {
       await api(`/vacancies/${v.id}/complaints`, { method: 'POST', body: { reason, comment } })
-      toast('Жалоба отправлена модератору')
+      toast(t('vacancy.complaintSent'))
       onSent()
     } catch (err) {
       setError(err.fields?.comment || err.fields?.reason || err.message)
@@ -230,7 +222,7 @@ function ComplaintBox({ v, onSent }) {
   return (
     <form className="complaint stack" onSubmit={send}>
       <fieldset>
-        <legend>Что не так с вакансией?</legend>
+        <legend>{t('vacancy.complaintQuestion')}</legend>
         {reasons && Object.entries(reasons).map(([key, text]) => (
           <label key={key} className="radio">
             <input type="radio" name="reason" value={key} checked={reason === key}
@@ -239,11 +231,11 @@ function ComplaintBox({ v, onSent }) {
         ))}
       </fieldset>
       <textarea rows={2} value={comment} onChange={e => setComment(e.target.value)} maxLength={500}
-                placeholder={reason === 'other' ? 'Опишите, что не так' : 'Подробности (необязательно)'}
-                aria-label="Подробности жалобы" />
+                placeholder={t(reason === 'other' ? 'vacancy.complaintOther' : 'vacancy.complaintDetails')}
+                aria-label={t('vacancy.complaintDetailsLabel')} />
       <div className="row">
-        <button className="btn danger" disabled={busy || !reason}>Отправить жалобу</button>
-        <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Отмена</button>
+        <button className="btn danger" disabled={busy || !reason}>{t('vacancy.sendComplaint')}</button>
+        <button type="button" className="btn ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
     </form>
@@ -252,13 +244,14 @@ function ComplaintBox({ v, onSent }) {
 
 // Для модератора: открытые жалобы соискателей
 function Complaints({ items }) {
+  const { t, fmt } = useI18n()
   return (
     <section className="panel alert">
-      <h2><Flag size={20} />Жалобы соискателей: {items.length}</h2>
+      <h2><Flag size={20} />{t('vacancy.complaintsTitle', { n: items.length })}</h2>
       <ul className="plain-list">
         {items.map(c => (
           <li key={c.id}><b>{c.reason_text}</b>{c.comment && ` — ${c.comment}`}
-            <span className="muted small"> {date(c.created_at)}</span></li>
+            <span className="muted small"> {fmt.date(c.created_at)}</span></li>
         ))}
       </ul>
     </section>
@@ -267,49 +260,49 @@ function Complaints({ items }) {
 
 // Индекс и что он означает при текущих порогах модели
 function ModelDecision({ v }) {
+  const { t, fmt } = useI18n()
   const { review_from: review, fake_from: fake } = v.thresholds
-  const t = trust(v.fake_prob)
-  const publishFrom = trust(review)
+  const params = { n: trust(v.fake_prob), from: trust(review) }
   let text
   if (v.fake_prob < review) {
-    text = `Индекс ${t} — не ниже ${publishFrom}, поэтому модель опубликовала вакансию сама, без модератора.`
+    text = t('vacancy.whyPublished', params)
   } else {
-    text = `Индекс ${t} — ниже ${publishFrom}, поэтому вакансия не публикуется автоматически и сначала её смотрит модератор.`
-    if (v.fake_prob >= fake) text += ` Ниже ${trust(fake)} вакансия считается похожей на фейк и стоит в очереди первой.`
+    text = t('vacancy.whyReview', params)
+    if (v.fake_prob >= fake) text += ' ' + t('vacancy.whyFake', { fake: trust(fake) })
   }
   return (
     <section className="panel">
-      <h2>Почему модель так решила</h2>
-      <p>{text} <span className="muted">Вероятность фейка по оценке модели: {prob(v.fake_prob)}.</span></p>
+      <h2>{t('vacancy.whyTitle')}</h2>
+      <p>{text} <span className="muted">{t('vacancy.whyProb', { p: fmt.prob(v.fake_prob) })}</span></p>
       <Reasons reasons={v.reasons} />
-      <p className="muted small">
-        Каждый признак сдвигает решение. Длина полосы — сила влияния (вклад признака в XGBoost, метод SHAP).
-      </p>
+      <p className="muted small">{t('vacancy.whyNote')}</p>
     </section>
   )
 }
 
 // История: размещение → проверка моделью → решение модератора
 function History({ v }) {
+  const { t, fmt } = useI18n()
+  const h = key => t(`vacancy.history.${key}`)
   const steps = [
-    { title: 'Размещена', text: `${date(v.created_at)}, ${v.employer?.name || 'работодатель'}` },
+    { title: h('posted'), text: `${fmt.date(v.created_at)}, ${v.employer?.name || h('employer')}` },
     {
-      title: 'Проверена моделью',
-      text: `Индекс ${trust(v.fake_prob)}: ${v.flagged ? 'отправлена модератору' : 'опубликована сразу'}`,
+      title: h('checked'),
+      text: t(`vacancy.history.${v.flagged ? 'checkedFlagged' : 'checkedPublished'}`, { n: trust(v.fake_prob) }),
     },
   ]
-  if (v.status === 'review') steps.push({ title: 'Ждёт модератора', text: 'Решение ещё не принято', state: 'pending' })
-  if (v.status === 'approved') steps.push({ title: 'Одобрена модератором', text: date(v.moderated_at) })
+  if (v.status === 'review') steps.push({ title: h('waiting'), text: h('waitingText'), state: 'pending' })
+  if (v.status === 'approved') steps.push({ title: h('approved'), text: fmt.date(v.moderated_at) })
   if (v.status === 'rejected') {
     steps.push({
-      title: v.flagged ? 'Отклонена модератором' : 'Снята с публикации',
-      text: [date(v.moderated_at), v.moderator_comment].filter(Boolean).join('. '),
+      title: h(v.flagged ? 'rejected' : 'takenDown'),
+      text: [fmt.date(v.moderated_at), v.moderator_comment].filter(Boolean).join('. '),
       state: 'bad',
     })
   }
   return (
     <section className="panel">
-      <h2>История проверки</h2>
+      <h2>{t('vacancy.historyTitle')}</h2>
       <ol className="timeline">
         {steps.map(s => (
           <li key={s.title} className={s.state || ''}>
@@ -324,26 +317,29 @@ function History({ v }) {
 
 // Что модель «видит» в вакансии — те же признаки, что при обучении
 function Signals({ v }) {
+  const { t, tp, cat } = useI18n()
+  const s = key => t(`vacancy.signals.${key}`)
   const has = s => Boolean(s && String(s).trim())
   const words = s => (s ? String(s).trim().split(/\s+/).length : 0)
   const flags = [
-    ['Логотип компании', v.has_company_logo],
-    ['Вопросы к кандидату', v.has_questions],
-    ['Указана зарплата', has(v.salary_range)],
-    ['Описание компании', has(v.company_profile)],
-    ['Требования к кандидату', has(v.requirements)],
-    ['Условия и бонусы', has(v.benefits)],
-    ['Удалённая работа', v.telecommuting],
+    [s('logo'), v.has_company_logo],
+    [s('questions'), v.has_questions],
+    [s('salary'), has(v.salary_range)],
+    [s('profile'), has(v.company_profile)],
+    [s('requirements'), has(v.requirements)],
+    [s('benefits'), has(v.benefits)],
+    [s('remote'), v.telecommuting],
   ]
+  const category = (group, raw) => (raw ? cat(group, raw) : s('notSet'))
   const values = [
-    ['Длина описания', `${words(v.description)} слов`],
-    ['Тип занятости', label(EMPLOYMENT, v.employment_type) || 'не указан'],
-    ['Опыт', label(EXPERIENCE, v.required_experience) || 'не указан'],
-    ['Образование', label(EDUCATION, v.required_education) || 'не указано'],
+    [s('length'), tp('vacancy.signals.words', words(v.description))],
+    [s('employment'), category('employment', v.employment_type)],
+    [s('experience'), category('experience', v.required_experience)],
+    [s('education'), category('education', v.required_education)],
   ]
   return (
     <section className="panel">
-      <h2>Что модель видит в вакансии</h2>
+      <h2>{t('vacancy.signalsTitle')}</h2>
       <ul className="signals">
         {flags.map(([text, ok]) => (
           <li key={text} className={ok ? 'yes' : 'no'}>
@@ -354,19 +350,18 @@ function Signals({ v }) {
       <dl className="facts">
         {values.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
       </dl>
-      <p className="muted small">
-        Плюс TF-IDF по 1000 самым частым словам текста — отсюда признаки «Слово … в тексте».
-      </p>
+      <p className="muted small">{t('vacancy.signalsNote')}</p>
     </section>
   )
 }
 
 function Texts({ v }) {
+  const { t } = useI18n()
   const parts = [
-    ['Описание', v.description],
-    ['Требования', v.requirements],
-    ['Условия', v.benefits],
-    ['О компании', v.company_profile],
+    [t('vacancy.text.description'), v.description],
+    [t('vacancy.text.requirements'), v.requirements],
+    [t('vacancy.text.benefits'), v.benefits],
+    [t('vacancy.text.profile'), v.company_profile],
   ].filter(([, text]) => text)
   return (
     <section className="panel prose">
@@ -381,9 +376,8 @@ function Texts({ v }) {
 }
 
 // Для автора вакансии: отклики и ответ на каждый
-const APP_STATUS_EMPLOYER = { invited: 'Приглашён', declined: 'Отказ' }
-
 function Applications({ vacancyId }) {
+  const { t, fmt } = useI18n()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
 
@@ -395,20 +389,20 @@ function Applications({ vacancyId }) {
 
   return (
     <section className="panel" id="applications">
-      <h2>Отклики <span className="muted">{items?.length ?? ''}</span></h2>
+      <h2>{t('vacancy.applicationsTitle')} <span className="muted">{items?.length ?? ''}</span></h2>
       {error && <ErrorNote>{error}</ErrorNote>}
-      {items?.length === 0 && <p className="muted">Откликов пока нет.</p>}
+      {items?.length === 0 && <p className="muted">{t('vacancy.noApplications')}</p>}
       <ul className="apps">
         {items?.map(a => (
           <li key={a.id}>
             <span className="avatar small" aria-hidden="true">{a.seeker.name.trim()[0]}</span>
             <div className="grow">
               <b>{a.seeker.name}</b>
-              <span className="muted small">{a.seeker.email}, {date(a.created_at)}</span>
+              <span className="muted small">{a.seeker.email}, {fmt.date(a.created_at)}</span>
               {a.cover_letter && <p>{a.cover_letter}</p>}
               {a.status === 'sent'
                 ? <ReplyForm app={a} onDone={replace} />
-                : <p className={`app-status ${a.status}`}>{APP_STATUS_EMPLOYER[a.status]}: «{a.reply}»</p>}
+                : <p className={`app-status ${a.status}`}>{t(`vacancy.employerStatus.${a.status}`)}: «{a.reply}»</p>}
             </div>
           </li>
         ))}
@@ -419,6 +413,7 @@ function Applications({ vacancyId }) {
 
 function ReplyForm({ app, onDone }) {
   const toast = useToast()
+  const { t } = useI18n()
   const [reply, setReply] = useState('')
   const [error, setError] = useState('')
 
@@ -426,7 +421,7 @@ function ReplyForm({ app, onDone }) {
     setError('')
     try {
       onDone(await api(`/applications/${app.id}`, { method: 'PATCH', body: { status, reply } }))
-      toast(status === 'invited' ? 'Приглашение отправлено' : 'Отказ отправлен')
+      toast(t(status === 'invited' ? 'vacancy.invited' : 'vacancy.declined'))
     } catch (e) {
       setError(e.fields?.reply || e.message)
     }
@@ -434,10 +429,10 @@ function ReplyForm({ app, onDone }) {
   return (
     <div className="stack">
       <textarea rows={2} value={reply} onChange={e => setReply(e.target.value)} maxLength={2000}
-                placeholder="Ответ кандидату" aria-label="Ответ кандидату" />
+                placeholder={t('vacancy.replyPlaceholder')} aria-label={t('vacancy.replyPlaceholder')} />
       <div className="row">
-        <button className="btn primary" onClick={() => send('invited')}>Пригласить</button>
-        <button className="btn ghost danger" onClick={() => send('declined')}>Отказать</button>
+        <button className="btn primary" onClick={() => send('invited')}>{t('vacancy.invite')}</button>
+        <button className="btn ghost danger" onClick={() => send('declined')}>{t('vacancy.decline')}</button>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
     </div>

@@ -5,17 +5,12 @@ import { Link } from 'react-router'
 import { api, plain } from '../api'
 import { Empty, ErrorNote, Masthead, Skeleton } from '../components/UI.jsx'
 import VacancyRow from '../components/VacancyRow.jsx'
+import { useI18n } from '../i18n-context'
 import { useToast } from '../toast-context'
-
-const STATUS = {
-  published: 'Опубликована',
-  approved: 'Опубликована после проверки',
-  review: 'На проверке у модератора',
-  rejected: 'Отклонена модератором',
-}
 
 export default function MyVacancies() {
   const toast = useToast()
+  const { t } = useI18n()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
 
@@ -24,11 +19,11 @@ export default function MyVacancies() {
   }, [])
 
   const remove = async v => {
-    if (!window.confirm(`Удалить вакансию «${plain(v.title)}»? Отклики на неё тоже удалятся.`)) return
+    if (!window.confirm(t('myVacancies.confirmDelete', { title: plain(v.title) }))) return
     try {
       await api(`/vacancies/${v.id}`, { method: 'DELETE' })
       setItems(list => list.filter(x => x.id !== v.id))
-      toast('Вакансия удалена')
+      toast(t('myVacancies.deleted'))
     } catch (e) {
       toast(e.message, 'error')
     }
@@ -40,44 +35,43 @@ export default function MyVacancies() {
   return (
     <>
       <Masthead
-        title="Мои вакансии"
+        title={t('myVacancies.title')}
         lead={items && (items.length === 0
-          ? 'Вы ещё не разместили ни одной вакансии.'
-          : `Всего ${items.length}, в ленте ${live}.${unanswered ? ` Кандидаты ждут ответа: ${unanswered}.` : ''}`)}
+          ? t('myVacancies.empty')
+          : t('myVacancies.summary', { total: items.length, live })
+            + (unanswered ? t('myVacancies.waiting', { n: unanswered }) : ''))}
       >
-        <Link to="/employer/new" className="btn gold big"><Plus size={20} />Разместить вакансию</Link>
+        <Link to="/employer/new" className="btn gold big"><Plus size={20} />{t('myVacancies.post')}</Link>
       </Masthead>
 
       <div className="page">
         {unanswered > 0 && (
-          <p className="banner wait">
-            В «Жауап» на каждый отклик нужно ответить. Если не отвечать больше 7 дней,
-            модератор может снять вакансию как «призрачную».
-          </p>
+          <p className="banner wait">{t('myVacancies.ghostWarning')}</p>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
         {!items && !error && <Skeleton />}
         {items?.length === 0 && (
-          <Empty icon={BriefcaseBusiness} title="Здесь появятся ваши вакансии">
-            <p className="muted">Модель проверит вакансию прямо при заполнении формы.</p>
+          <Empty icon={BriefcaseBusiness} title={t('myVacancies.emptyTitle')}>
+            <p className="muted">{t('myVacancies.emptyText')}</p>
           </Empty>
         )}
         {items?.length > 0 && (
           <ul className="sheet">
             {items.map(v => (
               <VacancyRow key={v.id} v={v} dim={v.status === 'rejected'} actions={<>
-                <Link to={`/employer/edit/${v.id}`} className="icon-btn" title="Изменить" aria-label="Изменить">
+                <Link to={`/employer/edit/${v.id}`} className="icon-btn" title={t('myVacancies.edit')} aria-label={t('myVacancies.edit')}>
                   <Pencil size={18} />
                 </Link>
-                <button className="icon-btn danger" title="Удалить" aria-label="Удалить" onClick={() => remove(v)}>
+                <button className="icon-btn danger" title={t('myVacancies.delete')} aria-label={t('myVacancies.delete')} onClick={() => remove(v)}>
                   <Trash2 size={18} />
                 </button>
               </>}>
                 <div className="vrow-foot">
-                  <span className={`status-pill ${v.status}`}>{STATUS[v.status]}</span>
+                  <span className={`status-pill ${v.status}`}>{t(`myVacancies.status.${v.status}`)}</span>
                   <Link to={`/vacancy/${v.id}#applications`} className={v.unanswered ? 'replies need' : 'replies'}>
                     <MessageSquare size={15} />
-                    Откликов: {v.applications}{v.unanswered > 0 && `, без ответа: ${v.unanswered}`}
+                    {t('myVacancies.applications', { n: v.applications })}
+                    {v.unanswered > 0 && t('myVacancies.unanswered', { n: v.unanswered })}
                   </Link>
                 </div>
               </VacancyRow>

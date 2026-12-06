@@ -2,6 +2,7 @@
 from flask import abort, current_app
 
 from ..extensions import db
+from ..ml.predictor import render_reasons
 from ..models import Vacancy
 from ..security import current_user
 
@@ -13,6 +14,8 @@ def predictor():
 def vacancy_json(v: Vacancy, full: bool = False) -> dict:
     d = v.to_dict(full=full)
     d["level"] = predictor().level(v.fake_prob)
+    if full:
+        d["reasons"] = render_reasons(d["reasons"])  # подписи — на языке запроса
     return d
 
 

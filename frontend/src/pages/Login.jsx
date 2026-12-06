@@ -5,16 +5,18 @@ import { HOME_BY_ROLE, useAuth } from '../auth-context'
 import AuthLayout from '../components/AuthLayout.jsx'
 import Field from '../components/Field.jsx'
 import { ErrorNote } from '../components/UI.jsx'
+import { useI18n } from '../i18n-context'
 
 // Демо-аккаунты из команды seed — для быстрого показа на защите
 const DEMO = [
-  ['seeker@jauap.kz', 'Соискатель', UserRound],
-  ['employer@jauap.kz', 'Работодатель', Briefcase],
-  ['moderator@jauap.kz', 'Модератор', ShieldCheck],
+  ['seeker@jauap.kz', 'seeker', UserRound],
+  ['employer@jauap.kz', 'employer', Briefcase],
+  ['moderator@jauap.kz', 'moderator', ShieldCheck],
 ]
 
 export default function Login() {
   const { login } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -37,28 +39,28 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <h1>Вход</h1>
+      <h1>{t('auth.loginTitle')}</h1>
       <form onSubmit={submit} className="stack">
-        <Field label="E-mail">
+        <Field label={t('auth.email')}>
           <input type="email" value={email} onChange={e => setEmail(e.target.value)}
                  autoComplete="email" required />
         </Field>
-        <Field label="Пароль">
+        <Field label={t('auth.password')}>
           <input type="password" value={password} onChange={e => setPassword(e.target.value)}
                  autoComplete="current-password" required />
         </Field>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <button className="btn primary big wide" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
-        <p className="muted small">Нет аккаунта? <Link to="/register">Зарегистрироваться</Link></p>
+        <button className="btn primary big wide" disabled={busy}>{t(busy ? 'auth.loggingIn' : 'auth.login')}</button>
+        <p className="muted small">{t('auth.noAccount')} <Link to="/register">{t('auth.toRegister')}</Link></p>
       </form>
 
       <div className="demo">
-        <p className="muted small">Демо-доступ для защиты, пароль demo12345</p>
+        <p className="muted small">{t('auth.demo')}</p>
         <div className="demo-roles">
-          {DEMO.map(([demoEmail, label, Icon]) => (
+          {DEMO.map(([demoEmail, role, Icon]) => (
             <button key={demoEmail} className="role-card" disabled={busy}
                     onClick={() => submit(null, { email: demoEmail, password: 'demo12345' })}>
-              <Icon size={22} />{label}
+              <Icon size={22} />{t(`roles.${role}`)}
             </button>
           ))}
         </div>

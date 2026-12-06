@@ -3,6 +3,8 @@ import re
 
 from flask import abort, request
 
+from .i18n import t
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -32,15 +34,15 @@ def clean(data: dict, rules: dict) -> dict:
             continue
         value = "" if value is None else str(value).strip()
         if rule.get("required") and not value:
-            errors[field] = "Обязательное поле"
+            errors[field] = t("required")
         elif "min" in rule and value and len(value) < rule["min"]:
-            errors[field] = f"Минимум {rule['min']} символов"
+            errors[field] = t("min_len", n=rule["min"])
         elif "max" in rule and len(value) > rule["max"]:
-            errors[field] = f"Максимум {rule['max']} символов"
+            errors[field] = t("max_len", n=rule["max"])
         elif rule.get("choices") and value and value not in rule["choices"]:
-            errors[field] = "Недопустимое значение"
+            errors[field] = t("bad_choice")
         elif rule.get("email") and value and not EMAIL_RE.match(value):
-            errors[field] = "Некорректный e-mail"
+            errors[field] = t("bad_email")
         out[field] = value
     if errors:
         raise ValidationError(errors)

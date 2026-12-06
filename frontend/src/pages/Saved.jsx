@@ -6,10 +6,12 @@ import { Link } from 'react-router'
 import { api } from '../api'
 import { Empty, ErrorNote, Masthead, Skeleton } from '../components/UI.jsx'
 import VacancyRow, { SaveButton } from '../components/VacancyRow.jsx'
+import { useI18n } from '../i18n-context'
 
 const LIVE = ['published', 'approved']
 
 export default function Saved() {
+  const { t } = useI18n()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
 
@@ -20,17 +22,15 @@ export default function Saved() {
   return (
     <>
       <Masthead
-        title="Избранное"
-        lead={items && (items.length === 0
-          ? 'Сохраняйте вакансии сердечком, чтобы вернуться к ним позже.'
-          : `Сохранено ${items.length}.`)}
+        title={t('saved.title')}
+        lead={items && (items.length === 0 ? t('saved.empty') : t('saved.summary', { n: items.length }))}
       />
       <div className="page">
         {error && <ErrorNote>{error}</ErrorNote>}
         {!items && !error && <Skeleton />}
         {items?.length === 0 && (
-          <Empty icon={Heart} title="Пока пусто">
-            <Link to="/" className="btn primary">Смотреть вакансии</Link>
+          <Empty icon={Heart} title={t('saved.emptyTitle')}>
+            <Link to="/" className="btn primary">{t('saved.browse')}</Link>
           </Empty>
         )}
         {items?.length > 0 && (
@@ -41,7 +41,7 @@ export default function Saved() {
                 <VacancyRow key={v.id} v={v} dim={!live}
                             actions={<SaveButton vacancyId={v.id} saved
                                                  onChange={() => setItems(list => list.filter(x => x.id !== v.id))} />}>
-                  {!live && <span className="status-pill rejected">Снята с публикации</span>}
+                  {!live && <span className="status-pill rejected">{t('saved.takenDown')}</span>}
                 </VacancyRow>
               )
             })}

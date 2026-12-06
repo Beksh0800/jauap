@@ -7,7 +7,7 @@ import click
 from flask import current_app
 
 from .extensions import db
-from .ml.predictor import load_test_rows, row_to_vacancy
+from .ml.predictor import FIELDS, load_test_rows, row_to_vacancy
 from .models import Application, Complaint, SavedVacancy, User, Vacancy, now
 
 DEMO_PASSWORD = "demo12345"  # только для локальной демонстрации
@@ -113,6 +113,19 @@ def register_commands(app):
         click.echo(f"Готово: {len(vacancies)} вакансий, {len(live)} опубликовано, "
                    f"{len(flagged)} отправлено моделью на проверку. "
                    f"Пароль всех демо-пользователей: {DEMO_PASSWORD}")
+
+    @app.cli.command("recheck")
+    def recheck():
+        """Пересобрать объяснения модели у вакансий, сохранённых до перевода на казахский:
+        раньше в базе лежала готовая русская фраза, теперь — признак и его значение."""
+        predictor = current_app.extensions["predictor"]
+        old = [v for v in Vacancy.query.all() if any("feature" not in r for r in v.reasons or [])]
+        for v in old:
+            data = {f: getattr(v, f) for f in FIELDS}
+            # Вероятность и статус не трогаем: решение уже принято, меняется только объяснение
+            _, v.reasons, _ = predictor.analyze(data)
+        db.session.commit()
+        click.echo(f"Обновлено объяснений: {len(old)}")
 
 
 def moderate(v, is_fake, rnd, comment=None):

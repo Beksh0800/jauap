@@ -9,6 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db, limiter
+from ..i18n import t
 from ..models import COMPLAINT_REASONS, LIVE_STATUSES, Complaint, Vacancy
 from ..security import current_user, login_required
 from ..validation import ValidationError, clean, json_body
@@ -19,7 +20,7 @@ bp = Blueprint("complaints", __name__)
 
 @bp.get("/complaint-reasons")
 def reasons():
-    return jsonify(COMPLAINT_REASONS)
+    return jsonify({key: t(f"complaint_{key}") for key in COMPLAINT_REASONS})
 
 
 @bp.post("/vacancies/<int:vid>/complaints")
@@ -32,14 +33,14 @@ def complain(vid):
     data = clean(json_body(), {"reason": {"required": True, "choices": list(COMPLAINT_REASONS)},
                                "comment": {"max": 500}})
     if data["reason"] == "other" and not data["comment"]:
-        raise ValidationError({"comment": "Опишите, что не так с вакансией"})
+        raise ValidationError({"comment": t("complaint_comment")})
     c = Complaint(vacancy_id=v.id, user_id=current_user().id, **data)
     db.session.add(c)
     try:
         db.session.commit()
     except IntegrityError:  # одна жалоба от человека на вакансию
         db.session.rollback()
-        abort(409, "Вы уже пожаловались на эту вакансию")
+        abort(409, t("already_complained"))
     return jsonify(c.to_dict()), 201
 
 

@@ -4,6 +4,7 @@ from datetime import datetime
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
+from .i18n import t
 
 ROLES = ("seeker", "employer", "moderator")  # соискатель, работодатель, модератор
 
@@ -14,14 +15,8 @@ LIVE_STATUSES = ("published", "approved")
 # Статусы отклика: sent — отправлен, invited — приглашён, declined — отказ
 APPLICATION_STATUSES = ("sent", "invited", "declined")
 
-# Причины жалобы соискателя на опубликованную вакансию
-COMPLAINT_REASONS = {
-    "payment": "Просят оплату или данные карты",
-    "no_company": "Компании не существует",
-    "too_good": "Нереальные условия или зарплата",
-    "ghost": "Не отвечают на отклики",
-    "other": "Другое",
-}
+# Причины жалобы соискателя на опубликованную вакансию (тексты — в i18n.py)
+COMPLAINT_REASONS = ("payment", "no_company", "too_good", "ghost", "other")
 
 
 def now():
@@ -157,7 +152,8 @@ class Complaint(db.Model):
 
     def to_dict(self):
         return {"id": self.id, "reason": self.reason,
-                "reason_text": COMPLAINT_REASONS.get(self.reason, self.reason),
+                "reason_text": t(f"complaint_{self.reason}") if self.reason in COMPLAINT_REASONS
+                else self.reason,
                 "comment": self.comment, "resolved": self.resolved,
                 "created_at": self.created_at.isoformat() if self.created_at else None}
 
