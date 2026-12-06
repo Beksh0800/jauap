@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api, date, pct, place, plain, prob } from '../api'
-import { useAuth } from '../auth.jsx'
+import { useAuth } from '../auth-context'
 import ModerationActions from '../components/ModerationActions.jsx'
 import { LevelBadge, ProbBar, Reasons } from '../components/Trust.jsx'
 

@@ -6,12 +6,13 @@ Flask + SQLAlchemy + XGBoost. Клиент (React) общается с серв�
 
 ```
 pip install -r requirements.txt
-flask --app run seed      # демо-данные: 3 пользователя и 32 вакансии (нужен ../data/fake_job_postings.csv)
+flask --app run seed      # демо-данные: 5 пользователей, 110 вакансий, отклики (нужен ../data/fake_job_postings.csv)
 python run.py             # http://127.0.0.1:5000/api/health
 python -m pytest -q       # тесты
 ```
 
-Демо-пользователи (пароль `demo12345`): `moderator@jauap.kz`, `employer@jauap.kz`, `seeker@jauap.kz`.
+Демо-пользователи (пароль `demo12345`): `moderator@jauap.kz`, `employer@jauap.kz`, `employer2@jauap.kz`,
+`seeker@jauap.kz`, `seeker2@jauap.kz`.
 Пересоздать базу: `flask --app run seed --reset`.
 
 Переменные окружения: `SECRET_KEY` (обязательна при `JAUAP_ENV=production`), `DATABASE_URL`
@@ -21,6 +22,7 @@ python -m pytest -q       # тесты
 
 ```
 run.py                 точка входа
+train.py               обучение моделей → ../model/, графики → ../docs/img/
 jauap/__init__.py      create_app(): собирает приложение
 jauap/config.py        настройки (dev / testing / production)
 jauap/models.py        таблицы: User, Vacancy, Application
@@ -29,6 +31,8 @@ jauap/validation.py    проверка входных данных
 jauap/errors.py        единый формат ошибок {"error": "..."}
 jauap/ml/              признаки и модель XGBoost (Predictor)
 jauap/api/             маршруты API по модулям
+jauap/dashboard.py     сводка модератора: эффективность модели, призрачные вакансии
+jauap/spa.py           раздача собранного клиента ../frontend/dist
 jauap/seed.py          команда заполнения демо-данными
 tests/                 pytest
 ```
@@ -70,15 +74,6 @@ tests/                 pytest
 - Проверка всех полей (длина, допустимые значения), лимит тела запроса 64 КБ.
 - Заголовки: `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Cache-Control: no-store`.
 - Ошибки сервера не раскрывают подробности клиенту (только в лог).
-
-## Фронтенд (React + Vite)
-
-```
-cd ../frontend
-npm install
-npm run dev               # http://localhost:5173 (запросы /api уходят на Flask :5000)
-```
-Бэкенд (`python run.py`) должен быть запущен.
 
 ## Вакансии на русском и казахском
 

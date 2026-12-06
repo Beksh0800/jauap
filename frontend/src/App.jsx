@@ -1,5 +1,6 @@
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
-import { RequireRole, useAuth } from './auth.jsx'
+import { RequireRole } from './auth.jsx'
+import { useAuth } from './auth-context'
 import Dashboard from './pages/Dashboard.jsx'
 import Feed from './pages/Feed.jsx'
 import Login from './pages/Login.jsx'

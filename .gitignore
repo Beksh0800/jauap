@@ -7,5 +7,4 @@ instance/
 node_modules/
 dist/
 .pytest_cache/
-_backup_frontend/
 ~$*

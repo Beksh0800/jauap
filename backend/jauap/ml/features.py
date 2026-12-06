@@ -1,4 +1,4 @@
-"""Признаки вакансии. Один и тот же код используется при обучении (train.py) и в веб-приложении (app.py)."""
+"""Признаки вакансии. Один и тот же код используется при обучении (train.py) и в приложении (predictor.py)."""
 import pandas as pd
 
 TEXT_FIELDS = ["title", "company_profile", "description", "requirements", "benefits"]

@@ -4,7 +4,7 @@ from datetime import timedelta
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-ROOT_DIR = BACKEND_DIR.parent  # папка coursework: здесь model/ и data/
+ROOT_DIR = BACKEND_DIR.parent  # корень проекта: здесь model/, data/ и frontend/
 
 
 class Config:

@@ -1,7 +1,7 @@
 // Регистрация соискателя или работодателя. Модератора создаёт только администратор.
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { HOME_BY_ROLE, useAuth } from '../auth.jsx'
+import { HOME_BY_ROLE, useAuth } from '../auth-context'
 import Field from '../components/Field.jsx'
 
 export default function Register() {

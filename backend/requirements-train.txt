@@ -1,0 +1,3 @@
+# Только для переобучения модели (python train.py): библиотеки приложения + графики.
+-r requirements.txt
+matplotlib>=3.9

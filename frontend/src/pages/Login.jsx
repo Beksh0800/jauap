@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { HOME_BY_ROLE, useAuth } from '../auth.jsx'
+import { HOME_BY_ROLE, useAuth } from '../auth-context'
 
 // Демо-аккаунты из команды seed — для быстрого показа на защите
 const DEMO = [

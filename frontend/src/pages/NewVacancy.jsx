@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api, prob } from '../api'
-import { useAuth } from '../auth.jsx'
+import { useAuth } from '../auth-context'
 import Field from '../components/Field.jsx'
 import { ProbBar, Reasons } from '../components/Trust.jsx'
 

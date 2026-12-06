@@ -1,9 +1,8 @@
-// Кто вошёл в систему. Данные доступны любому компоненту через useAuth().
-import { createContext, useContext, useEffect, useState } from 'react'
+// Провайдер сессии и защита страниц по роли. Сам контекст и useAuth() — в auth-context.js.
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { api } from './api'
-
-const AuthContext = createContext(null)
+import { AuthContext, useAuth } from './auth-context'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -41,8 +40,6 @@ export function AuthProvider({ children }) {
   )
 }
 
-export const useAuth = () => useContext(AuthContext)
-
 // Страница только для указанной роли. Остальных отправляем на вход.
 // Это удобство для пользователя; настоящая проверка прав — на сервере.
 export function RequireRole({ role, children }) {
@@ -51,5 +48,3 @@ export function RequireRole({ role, children }) {
   if (!user || user.role !== role) return <Navigate to="/login" replace />
   return children
 }
-
-export const HOME_BY_ROLE = { moderator: '/moderation', employer: '/employer', seeker: '/' }

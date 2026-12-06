@@ -1,4 +1,8 @@
-"""Обучение моделей: логистическая регрессия и XGBoost. Запуск: python train.py"""
+"""Обучение моделей: логистическая регрессия и XGBoost.
+
+Запуск из папки backend: python train.py (≈1 мин). Нужен matplotlib: pip install -r requirements-train.txt
+Создаёт model/model.joblib, model/metrics.json, model/test_ids.json и графики в docs/img/.
+"""
 import json
 from pathlib import Path
 
@@ -17,16 +21,16 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MaxAbsScaler
 from xgboost import XGBClassifier
 
-from features import feature_label, meta_features, text_of
+from jauap.ml.features import feature_label, meta_features, text_of
 
-HERE = Path(__file__).parent
-MODEL_DIR = HERE / "model"
-IMG_DIR = HERE / "static" / "img"
+ROOT = Path(__file__).resolve().parent.parent  # корень проекта: data/, model/, docs/
+MODEL_DIR = ROOT / "model"
+IMG_DIR = ROOT / "docs" / "img"
 MODEL_DIR.mkdir(exist_ok=True)
 IMG_DIR.mkdir(parents=True, exist_ok=True)
 
 # 1. Загрузка данных
-df = pd.read_csv(HERE / "data" / "fake_job_postings.csv")
+df = pd.read_csv(ROOT / "data" / "fake_job_postings.csv")
 y = df["fraudulent"]
 print("Вакансий:", len(df), "| фейковых:", y.sum(), f"({y.mean():.1%})")
 print("Пропуски по столбцам:\n", df.isna().sum()[df.isna().sum() > 0])
@@ -117,4 +121,4 @@ info = {"rows": len(df), "fake": int(y.sum()), "train": len(train_df), "test": l
         "n_features": X_train.shape[1], "scale_pos_weight": round(float(spw), 1), "metrics": metrics}
 (MODEL_DIR / "metrics.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
 (MODEL_DIR / "test_ids.json").write_text(json.dumps(test_df["job_id"].tolist()), encoding="utf-8")
-print("Готово: model/model.joblib, model/metrics.json, static/img/*.png")
+print("Готово: model/model.joblib, model/metrics.json, model/test_ids.json, docs/img/*.png")
