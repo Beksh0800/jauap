@@ -25,7 +25,7 @@ run.py                 точка входа
 train.py               обучение моделей → ../model/, графики → ../docs/img/
 jauap/__init__.py      create_app(): собирает приложение
 jauap/config.py        настройки (dev / testing / production)
-jauap/models.py        таблицы: User, Vacancy, Application
+jauap/models.py        таблицы: User, Vacancy, Application, Complaint, SavedVacancy
 jauap/security.py      сессия, роли (@login_required), защита от CSRF, заголовки
 jauap/validation.py    проверка входных данных
 jauap/errors.py        единый формат ошибок {"error": "..."}
@@ -43,9 +43,10 @@ tests/                 pytest
 |---|---|---|
 | `POST /api/auth/register` | все | регистрация соискателя или работодателя |
 | `POST /api/auth/login` · `logout` · `GET /me` | все | вход, выход, текущий пользователь |
-| `GET /api/vacancies?q=&employment_type=&remote=1&sort=new\|trust&page=` | все | лента опубликованных вакансий |
+| `GET /api/vacancies?q=&employment_type=&experience=&remote=1&salary=1&sort=new\|trust&page=` | все | лента: поиск по названию, городу, компании и описанию; `employment_type` и `experience` можно повторять |
 | `GET /api/vacancies/<id>` | все* | карточка + «почему модель так решила» |
 | `POST /api/vacancies` | работодатель | создать вакансию; модель решает: публиковать или на модерацию |
+| `PUT /api/vacancies/<id>` | автор | изменить вакансию; модель проверяет заново, отклонённая снова идёт модератору |
 | `DELETE /api/vacancies/<id>` | автор | удалить свою вакансию |
 | `GET /api/vacancies/mine` | работодатель | свои вакансии со счётчиками откликов |
 | `POST /api/predict` | работодатель | проверить вакансию до публикации (не сохраняет) |
@@ -54,8 +55,12 @@ tests/                 pytest
 | `GET /api/applications/mine` | соискатель | мои отклики и ответы |
 | `GET /api/vacancies/<id>/applications` | автор вакансии | отклики на вакансию |
 | `PATCH /api/applications/<id>` | автор вакансии | ответить: `invited` / `declined` + текст |
+| `GET /api/saved` · `PUT`/`DELETE /api/vacancies/<id>/saved` | соискатель | избранное |
+| `POST /api/vacancies/<id>/complaints` · `GET /api/complaint-reasons` | соискатель · все | пожаловаться на опубликованную вакансию · список причин |
 | `GET /api/moderation?status=review\|rejected\|approved` | модератор | очередь модерации |
-| `PATCH /api/moderation/<id>` | модератор | `approved` / `rejected` (с причиной) |
+| `GET /api/moderation/complaints` | модератор | опубликованные вакансии с неразобранными жалобами |
+| `GET /api/moderation/dashboard` | модератор | сводка: эффективность модели, призрачные вакансии, жалобы |
+| `PATCH /api/moderation/<id>` | модератор | `approved` / `rejected` (с причиной); закрывает жалобы на вакансию |
 | `GET /api/stats` · `GET /api/health` | все | счётчики, метрики модели · проверка сервера |
 
 \* вакансию на модерации видят только её автор и модератор.
@@ -70,7 +75,7 @@ tests/                 pytest
 - CSRF: изменяющие запросы принимаются только как JSON; CORS не включён.
 - Роли и владение проверяются на сервере (чужую вакансию или отклик не увидеть и не изменить).
 - SQL-инъекции исключены: запросы строит ORM с параметрами.
-- Ограничение частоты: вход 10/мин, регистрация 5/мин, проверка моделью 30/мин, отклики 20/час.
+- Ограничение частоты: вход 10/мин, регистрация 5/мин, проверка моделью 30/мин, отклики 20/час, жалобы 10/час.
 - Проверка всех полей (длина, допустимые значения), лимит тела запроса 64 КБ.
 - Заголовки: `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Cache-Control: no-store`.
 - Ошибки сервера не раскрывают подробности клиенту (только в лог).

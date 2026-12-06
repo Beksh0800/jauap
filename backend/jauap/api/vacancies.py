@@ -1,11 +1,12 @@
-"""Вакансии: лента с поиском и страницами, карточка, создание с проверкой моделью."""
+"""Вакансии: лента с поиском и фильтрами, карточка, создание и правка с проверкой моделью,
+избранное соискателя."""
 from flask import Blueprint, abort, current_app, jsonify, request
 from sqlalchemy import func, or_
 
 from ..extensions import db, limiter
 from ..ml.features import CATEGORIES
 from ..ml.predictor import load_test_rows, row_to_vacancy
-from ..models import LIVE_STATUSES, Application, Vacancy
+from ..models import LIVE_STATUSES, Application, SavedVacancy, Vacancy, now
 from ..security import current_user, login_required
 from ..validation import clean, json_body, page_args
 from .common import predictor, vacancy_json, visible_vacancy
@@ -30,26 +31,46 @@ VACANCY_RULES = {
 SORTS = {"new": Vacancy.id.desc(), "trust": Vacancy.fake_prob.asc()}
 
 
+def saved_ids() -> set[int]:
+    """id вакансий в избранном у текущего соискателя (для отметки в ленте)."""
+    user = current_user()
+    if not user or user.role != "seeker":
+        return set()
+    return set(db.session.scalars(
+        db.select(SavedVacancy.vacancy_id).where(SavedVacancy.user_id == user.id)))
+
+
+def choices(name: str, allowed: list[str]) -> list[str]:
+    """Несколько значений одного фильтра: ?employment_type=Full-time&employment_type=Contract.
+    Неизвестные значения отбрасываются."""
+    return [v for v in request.args.getlist(name) if v in allowed]
+
+
 @bp.get("/vacancies")
 def list_vacancies():
-    """GET /api/vacancies?q=python&employment_type=Full-time&remote=1&sort=trust&page=2"""
+    """GET /api/vacancies?q=python&employment_type=Full-time&experience=Entry%20level
+    &remote=1&salary=1&sort=trust&page=2"""
     query = Vacancy.query.filter(Vacancy.status.in_(LIVE_STATUSES))
     q = request.args.get("q", "").strip()[:100]
     if q:
         # autoescape: символы % и _ в запросе ищутся как обычные символы
-        query = query.filter(or_(Vacancy.title.contains(q, autoescape=True),
-                                 Vacancy.location.contains(q, autoescape=True),
-                                 Vacancy.company.contains(q, autoescape=True)))
-    if request.args.get("employment_type") in CATEGORIES["employment_type"]:
-        query = query.filter(Vacancy.employment_type == request.args["employment_type"])
+        query = query.filter(or_(*(field.contains(q, autoescape=True) for field in (
+            Vacancy.title, Vacancy.location, Vacancy.company, Vacancy.description))))
+    if types := choices("employment_type", CATEGORIES["employment_type"]):
+        query = query.filter(Vacancy.employment_type.in_(types))
+    if levels := choices("experience", CATEGORIES["required_experience"]):
+        query = query.filter(Vacancy.required_experience.in_(levels))
     if request.args.get("remote") == "1":
         query = query.filter(Vacancy.telecommuting.is_(True))
+    if request.args.get("salary") == "1":
+        query = query.filter(Vacancy.salary_range != "")
     query = query.order_by(SORTS.get(request.args.get("sort"), SORTS["new"]))
 
     page, per_page = page_args()
     result = query.paginate(page=page, per_page=per_page, error_out=False)
-    return jsonify(items=[vacancy_json(v) for v in result.items], total=result.total,
-                   page=page, pages=result.pages)
+    saved = saved_ids()
+    return jsonify(items=[{**vacancy_json(v), "saved": v.id in saved} for v in result.items],
+                   total=result.total, page=page, pages=result.pages)
 
 
 @bp.get("/vacancies/<int:vid>")
@@ -65,6 +86,10 @@ def get_vacancy(vid):
     if user and user.role == "seeker":
         data["my_application"] = next(
             (a.to_dict() for a in v.applications if a.seeker_id == user.id), None)
+        data["saved"] = v.id in saved_ids()
+        data["my_complaint"] = any(c.user_id == user.id for c in v.complaints)
+    if user and user.role == "moderator":
+        data["complaints"] = [c.to_dict() for c in v.complaints if not c.resolved]
     return jsonify(data)
 
 
@@ -81,6 +106,31 @@ def create_vacancy():
     db.session.add(v)
     db.session.commit()
     return jsonify(vacancy_json(v, full=True)), 201
+
+
+@bp.put("/vacancies/<int:vid>")
+@login_required("employer")
+def update_vacancy(vid):
+    """Правка своей вакансии. Модель проверяет текст заново:
+    - низкий риск — вакансия остаётся (или становится) опубликованной;
+    - высокий риск — снова уходит модератору;
+    - отклонённая вакансия после правки всегда идёт к модератору, иначе отказ можно
+      обойти, переписав текст так, чтобы модель пропустила."""
+    v = db.session.get(Vacancy, vid)
+    if v is None or v.employer_id != current_user().id:
+        abort(404)
+    data = clean(json_body(), VACANCY_RULES)
+    prob, reasons, _ = predictor().analyze(data)
+    for field, value in data.items():
+        setattr(v, field, value)
+    v.fake_prob, v.reasons = prob, reasons
+    v.flagged = predictor().status_for(prob) == "review"
+    if v.status == "rejected" or v.flagged:
+        v.status, v.moderated_at, v.moderator_comment = "review", None, ""
+    else:
+        v.status = "published"
+    db.session.commit()
+    return jsonify(vacancy_json(v, full=True))
 
 
 @bp.delete("/vacancies/<int:vid>")
@@ -138,3 +188,37 @@ def example(kind):
     row = rows[rows.fraudulent == (kind == "fake")].sample(1).iloc[0]
     # vacancy — поля для формы; label — настоящая метка из датасета, чтобы сравнить с моделью
     return jsonify(vacancy=row_to_vacancy(row), label=kind)
+
+
+@bp.get("/saved")
+@login_required("seeker")
+def saved_list():
+    """Избранное: новые сверху. Снятые с публикации остаются в списке с пометкой."""
+    rows = db.session.execute(
+        db.select(Vacancy, SavedVacancy.created_at).join(SavedVacancy)
+        .where(SavedVacancy.user_id == current_user().id)
+        .order_by(SavedVacancy.created_at.desc(), Vacancy.id.desc())).all()
+    return jsonify([{**vacancy_json(v), "saved": True, "saved_at": at.isoformat()}
+                    for v, at in rows])
+
+
+@bp.put("/vacancies/<int:vid>/saved")
+@login_required("seeker")
+def save(vid):
+    v = db.session.get(Vacancy, vid)
+    if v is None or not v.is_live:
+        abort(404)
+    if db.session.get(SavedVacancy, (current_user().id, vid)) is None:
+        db.session.add(SavedVacancy(user_id=current_user().id, vacancy_id=vid, created_at=now()))
+        db.session.commit()
+    return "", 204
+
+
+@bp.delete("/vacancies/<int:vid>/saved")
+@login_required("seeker")
+def unsave(vid):
+    item = db.session.get(SavedVacancy, (current_user().id, vid))
+    if item is not None:
+        db.session.delete(item)
+        db.session.commit()
+    return "", 204

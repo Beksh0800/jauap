@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { api } from './api'
 import { AuthContext, useAuth } from './auth-context'
+import { Skeleton } from './components/UI.jsx'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -44,7 +45,7 @@ export function AuthProvider({ children }) {
 // Это удобство для пользователя; настоящая проверка прав — на сервере.
 export function RequireRole({ role, children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="muted pad">Загрузка…</p>
+  if (loading) return <div className="page"><Skeleton /></div>
   if (!user || user.role !== role) return <Navigate to="/login" replace />
   return children
 }

@@ -8,7 +8,7 @@ from flask import current_app
 
 from .extensions import db
 from .ml.predictor import load_test_rows, row_to_vacancy
-from .models import Application, User, Vacancy, now
+from .models import Application, Complaint, SavedVacancy, User, Vacancy, now
 
 DEMO_PASSWORD = "demo12345"  # только для локальной демонстрации
 DEMO_USERS = [
@@ -91,6 +91,24 @@ def register_commands(app):
                                else "Спасибо, но мы выбрали другого кандидата")
                     a.replied_at = a.created_at + timedelta(days=rnd.randint(0, min(days, 3)))
                 db.session.add(a)
+
+        # Жалобы: на пропущенные моделью фейки (уже разобраны — по ним вакансию сняли)
+        # и неразобранные на самые «серые» опубликованные вакансии — для вкладки «Жалобы»
+        for v in vacancies:
+            if not v.flagged and v.status == "rejected":
+                for seeker in seekers:
+                    db.session.add(Complaint(vacancy_id=v.id, user_id=seeker.id, reason="payment",
+                                             resolved=True, created_at=v.moderated_at))
+        for v, reason in zip(sorted(live, key=lambda v: -v.fake_prob)[:3],
+                             ("too_good", "no_company", "ghost")):
+            for seeker in seekers[: 2 if reason == "too_good" else 1]:
+                db.session.add(Complaint(vacancy_id=v.id, user_id=seeker.id, reason=reason,
+                                         created_at=now() - timedelta(hours=rnd.randint(1, 48))))
+
+        # Избранное первого соискателя
+        for v in rnd.sample(live, 4):
+            db.session.add(SavedVacancy(user_id=seekers[0].id, vacancy_id=v.id,
+                                        created_at=now() - timedelta(days=rnd.randint(0, 5))))
         db.session.commit()
         click.echo(f"Готово: {len(vacancies)} вакансий, {len(live)} опубликовано, "
                    f"{len(flagged)} отправлено моделью на проверку. "

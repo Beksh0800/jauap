@@ -1,12 +1,16 @@
+import { Briefcase, ShieldCheck, UserRound } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { HOME_BY_ROLE, useAuth } from '../auth-context'
+import AuthLayout from '../components/AuthLayout.jsx'
+import Field from '../components/Field.jsx'
+import { ErrorNote } from '../components/UI.jsx'
 
 // Демо-аккаунты из команды seed — для быстрого показа на защите
 const DEMO = [
-  ['moderator@jauap.kz', 'Модератор'],
-  ['employer@jauap.kz', 'Работодатель'],
-  ['seeker@jauap.kz', 'Соискатель'],
+  ['seeker@jauap.kz', 'Соискатель', UserRound],
+  ['employer@jauap.kz', 'Работодатель', Briefcase],
+  ['moderator@jauap.kz', 'Модератор', ShieldCheck],
 ]
 
 export default function Login() {
@@ -32,32 +36,33 @@ export default function Login() {
   }
 
   return (
-    <section className="auth">
+    <AuthLayout>
       <h1>Вход</h1>
       <form onSubmit={submit} className="stack">
-        <label>E-mail
+        <Field label="E-mail">
           <input type="email" value={email} onChange={e => setEmail(e.target.value)}
                  autoComplete="email" required />
-        </label>
-        <label>Пароль
+        </Field>
+        <Field label="Пароль">
           <input type="password" value={password} onChange={e => setPassword(e.target.value)}
                  autoComplete="current-password" required />
-        </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn primary" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
+        </Field>
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <button className="btn primary big wide" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
+        <p className="muted small">Нет аккаунта? <Link to="/register">Зарегистрироваться</Link></p>
       </form>
 
       <div className="demo">
-        <p className="muted">Демо-доступ, пароль demo12345:</p>
-        <div className="row">
-          {DEMO.map(([demoEmail, label]) => (
-            <button key={demoEmail} className="btn ghost" disabled={busy}
+        <p className="muted small">Демо-доступ для защиты, пароль demo12345</p>
+        <div className="demo-roles">
+          {DEMO.map(([demoEmail, label, Icon]) => (
+            <button key={demoEmail} className="role-card" disabled={busy}
                     onClick={() => submit(null, { email: demoEmail, password: 'demo12345' })}>
-              {label}
+              <Icon size={22} />{label}
             </button>
           ))}
         </div>
       </div>
-    </section>
+    </AuthLayout>
   )
 }

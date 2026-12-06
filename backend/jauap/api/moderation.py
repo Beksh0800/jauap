@@ -7,6 +7,7 @@ from ..models import Vacancy, now
 from ..security import login_required
 from ..validation import ValidationError, clean, json_body
 from .common import predictor, vacancy_json
+from .complaints import open_complaints_count, resolve_complaints
 
 bp = Blueprint("moderation", __name__, url_prefix="/moderation")
 
@@ -20,7 +21,9 @@ def queue():
         abort(400)
     order = Vacancy.fake_prob.desc() if status == "review" else Vacancy.moderated_at.desc()
     rows = Vacancy.query.filter_by(status=status).order_by(order).limit(200)
-    return jsonify([vacancy_json(v) for v in rows])
+    return jsonify([{**vacancy_json(v), "moderator_comment": v.moderator_comment,
+                     "moderated_at": v.moderated_at.isoformat() if v.moderated_at else None}
+                    for v in rows])
 
 
 @bp.get("/dashboard")
@@ -35,6 +38,7 @@ def dashboard():
         thresholds={"review_from": cfg["REVIEW_FROM"], "fake_from": cfg["FAKE_FROM"]},
         ghost_days=cfg["GHOST_DAYS"],
         ghosts=ghost_vacancies(cfg["GHOST_DAYS"]),
+        complaints=open_complaints_count(),
         top_suspicious=[vacancy_json(v) for v in Vacancy.query.filter_by(status="review")
                         .order_by(Vacancy.fake_prob.desc()).limit(5)])
 
@@ -50,5 +54,6 @@ def decide(vid):
     if data["decision"] == "rejected" and not data["comment"]:
         raise ValidationError({"comment": "Укажите причину отказа — её увидит работодатель"})
     v.status, v.moderator_comment, v.moderated_at = data["decision"], data["comment"], now()
+    resolve_complaints(v)
     db.session.commit()
     return jsonify(vacancy_json(v, full=True))

@@ -53,3 +53,26 @@ export const prob = x => {
 export const place = loc => plain(loc).split(',').map(s => s.trim()).filter(Boolean).join(', ')
 
 export const date = iso => (iso ? new Date(iso).toLocaleDateString('ru-RU') : '')
+
+// Индекс доверия: чем выше, тем меньше похоже на фейк (100 − вероятность фейка в %).
+// Это главная цифра для людей; вероятность фейка остаётся в аналитике модератора.
+// Крайние 0 и 100 не показываем: модель никогда не уверена полностью.
+export const trust = p => Math.max(1, Math.min(99, Math.round((1 - p) * 100)))
+
+// «сегодня», «вчера», «5 дн. назад», дальше — дата
+export function ago(iso) {
+  if (!iso) return ''
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  if (days <= 0) return 'сегодня'
+  if (days === 1) return 'вчера'
+  if (days < 30) return `${days} дн. назад`
+  return date(iso)
+}
+
+// Склонение: plural(5, 'жалоба', 'жалобы', 'жалоб') → 'жалоб'
+export function plural(n, one, few, many) {
+  const mod10 = n % 10, mod100 = n % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}

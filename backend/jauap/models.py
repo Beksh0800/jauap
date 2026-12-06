@@ -14,6 +14,15 @@ LIVE_STATUSES = ("published", "approved")
 # Статусы отклика: sent — отправлен, invited — приглашён, declined — отказ
 APPLICATION_STATUSES = ("sent", "invited", "declined")
 
+# Причины жалобы соискателя на опубликованную вакансию
+COMPLAINT_REASONS = {
+    "payment": "Просят оплату или данные карты",
+    "no_company": "Компании не существует",
+    "too_good": "Нереальные условия или зарплата",
+    "ghost": "Не отвечают на отклики",
+    "other": "Другое",
+}
+
 
 def now():
     return datetime.now().replace(microsecond=0)
@@ -73,6 +82,9 @@ class Vacancy(db.Model):
     employer = db.relationship("User")
     applications = db.relationship("Application", back_populates="vacancy",
                                    cascade="all, delete-orphan")
+    complaints = db.relationship("Complaint", back_populates="vacancy",
+                                 cascade="all, delete-orphan")
+    saved_by = db.relationship("SavedVacancy", cascade="all, delete-orphan")
 
     TEXT_FIELDS = ("title", "company", "location", "salary_range", "company_profile",
                    "description", "requirements", "benefits", "employment_type",
@@ -126,3 +138,32 @@ class Application(db.Model):
                 "cover_letter": self.cover_letter, "status": self.status, "reply": self.reply,
                 "created_at": self.created_at.isoformat() if self.created_at else None,
                 "replied_at": self.replied_at.isoformat() if self.replied_at else None}
+
+
+class Complaint(db.Model):
+    """Жалоба соискателя на опубликованную вакансию. Так ловятся фейки, которые модель
+    пропустила: вакансия попадает в очередь модератора, вкладка «Жалобы»."""
+    __table_args__ = (db.UniqueConstraint("vacancy_id", "user_id"),)  # одна жалоба от человека
+
+    id = db.Column(db.Integer, primary_key=True)
+    vacancy_id = db.Column(db.Integer, db.ForeignKey("vacancy.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    reason = db.Column(db.String(20), nullable=False)
+    comment = db.Column(db.String(500), default="")
+    resolved = db.Column(db.Boolean, default=False, nullable=False)  # модератор разобрал
+    created_at = db.Column(db.DateTime, default=now)
+
+    vacancy = db.relationship("Vacancy", back_populates="complaints")
+
+    def to_dict(self):
+        return {"id": self.id, "reason": self.reason,
+                "reason_text": COMPLAINT_REASONS.get(self.reason, self.reason),
+                "comment": self.comment, "resolved": self.resolved,
+                "created_at": self.created_at.isoformat() if self.created_at else None}
+
+
+class SavedVacancy(db.Model):
+    """Избранное соискателя."""
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    vacancy_id = db.Column(db.Integer, db.ForeignKey("vacancy.id"), primary_key=True)
+    created_at = db.Column(db.DateTime, default=now)

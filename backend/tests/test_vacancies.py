@@ -44,9 +44,9 @@ def test_predict_does_not_save(employer, client):
 
 def test_search_and_pagination(employer, client):
     for i in range(3):
-        create(employer, {**REAL, "title": f"Python dev {i}"})
+        create(employer, {**REAL, "title": f"Kotlin dev {i}"})
     create(employer, {**REAL, "title": "Designer"})
-    assert client.get("/api/vacancies?q=python").get_json()["total"] == 3
+    assert client.get("/api/vacancies?q=kotlin").get_json()["total"] == 3
     assert client.get("/api/vacancies?q=%25").get_json()["total"] == 0  # % — обычный символ
     page = client.get("/api/vacancies?per_page=2&page=2").get_json()
     assert page["pages"] == 2 and len(page["items"]) == 2
