@@ -7,10 +7,19 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR = BACKEND_DIR.parent  # корень проекта: здесь model/, data/ и frontend/
 
 
+def database_url(url: str) -> str:
+    """postgresql://… → postgresql+psycopg://…: SQLAlchemy по умолчанию ищет старый драйвер psycopg2,
+    а в requirements.txt — psycopg 3. Адреса SQLite не меняются."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-secret-change-me")
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'instance' / 'jauap.db'}")
+    SQLALCHEMY_DATABASE_URI = database_url(os.environ.get(
+        "DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'instance' / 'jauap.db'}"))
 
     MODEL_DIR = Path(os.environ.get("MODEL_DIR", ROOT_DIR / "model"))
     DATA_CSV = ROOT_DIR / "data" / "fake_job_postings.csv"
@@ -37,7 +46,9 @@ class Config:
 class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "test-secret"
-    SQLALCHEMY_DATABASE_URI = "sqlite://"  # база в памяти, для каждого теста новая
+    # По умолчанию — база в памяти, для каждого теста новая. TEST_DATABASE_URL=postgresql://…
+    # запускает те же тесты на PostgreSQL (так делает CI); таблицы пересоздаются в каждом тесте.
+    SQLALCHEMY_DATABASE_URI = database_url(os.environ.get("TEST_DATABASE_URL", "sqlite://"))
     RATELIMIT_ENABLED = False
 
 

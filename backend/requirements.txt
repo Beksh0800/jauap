@@ -11,4 +11,5 @@ scipy==1.18.1
 scikit-learn==1.9.1
 xgboost==3.4.1
 joblib==1.6.0
+psycopg[binary]==3.3.9   # драйвер PostgreSQL (DATABASE_URL=postgresql://…)
 pytest==9.2.0

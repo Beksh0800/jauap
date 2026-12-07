@@ -58,8 +58,9 @@ def list_vacancies():
         # Ищем и в оригинале, и в переводах демо-вакансий (по-русски и по-казахски)
         translated = db.select(VacancyTranslation.vacancy_id).where(
             VacancyTranslation.search.contains(q.lower(), autoescape=True))
+        # icontains: без учёта регистра и в SQLite, и в PostgreSQL (там LIKE различает регистр)
         query = query.filter(or_(Vacancy.id.in_(translated), *(
-            field.contains(q, autoescape=True) for field in (
+            field.icontains(q, autoescape=True) for field in (
                 Vacancy.title, Vacancy.location, Vacancy.company, Vacancy.description))))
     if types := choices("employment_type", CATEGORIES["employment_type"]):
         query = query.filter(Vacancy.employment_type.in_(types))

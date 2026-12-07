@@ -44,6 +44,10 @@ def app():
         db.session.commit()
     # Контекст закрыт: каждый запрос теста получает свой, как на настоящем сервере
     yield app
+    # Для PostgreSQL база общая между тестами: очищаем её (база в памяти SQLite исчезает сама)
+    with app.app_context():
+        db.session.remove()
+        db.drop_all()
 
 
 @pytest.fixture
