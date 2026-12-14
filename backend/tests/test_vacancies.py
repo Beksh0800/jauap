@@ -127,3 +127,17 @@ def test_example_has_true_label(employer, app):
         return  # датасета может не быть (например, в CI)
     data = employer.get("/api/examples/fake").get_json()
     assert data["label"] == "fake" and data["vacancy"]["description"]
+
+
+def test_example_in_interface_language(employer, app):
+    if not app.config["DATA_CSV"].exists() or not app.config["DEMO_TRANSLATIONS"].exists():
+        return  # датасета или переводов может не быть (например, в CI)
+    cyrillic = lambda s: any("а" <= ch.lower() <= "я" or ch in "әғқңөұүһі" for ch in s)
+    for lang, letters in (("ru", ""), ("kk", "әғқңөұүһі")):
+        for kind in ("real", "fake"):
+            data = employer.get(f"/api/examples/{kind}", headers={"Accept-Language": lang}).get_json()
+            v = data["vacancy"]
+            assert data["label"] == kind and cyrillic(v["title"] + v["description"])
+            assert cyrillic(v["location"]) and (not v["benefits"] or cyrillic(v["benefits"]))
+            if letters:
+                assert any(ch in letters for ch in (v["title"] + v["description"]).lower())

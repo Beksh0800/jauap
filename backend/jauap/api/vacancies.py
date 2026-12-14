@@ -4,11 +4,12 @@ from flask import Blueprint, abort, current_app, jsonify, request
 from sqlalchemy import func, or_
 
 from ..extensions import db, limiter
-from ..i18n import t
+from ..i18n import lang, t
 from ..ml.features import CATEGORIES
 from ..ml.predictor import load_test_rows, render_reasons, row_to_vacancy
 from ..models import LIVE_STATUSES, Application, SavedVacancy, Vacancy, VacancyTranslation, now
 from ..security import current_user, login_required
+from ..seed import demo_translations
 from ..validation import clean, json_body, page_args
 from .common import predictor, vacancy_json, visible_vacancy
 
@@ -186,16 +187,30 @@ def predict():
 @bp.get("/examples/<kind>")
 @login_required("employer")
 def example(kind):
-    """Для демонстрации: случайная живая или фейковая вакансия из тестовой выборки."""
+    """Для демонстрации: случайная живая или фейковая вакансия из тестовой выборки.
+    Если есть переводы демо-вакансий (tool/demo_translations), берётся одна из них
+    и тексты подставляются на языке интерфейса (русский или казахский)."""
     if kind not in ("real", "fake"):
         abort(404)
     cfg = current_app.config
     if not cfg["DATA_CSV"].exists():
         abort(404, t("no_dataset"))
     rows = load_test_rows(cfg["DATA_CSV"], cfg["MODEL_DIR"] / "test_ids.json")
-    row = rows[rows.fraudulent == (kind == "fake")].sample(1).iloc[0]
+    rows = rows[rows.fraudulent == (kind == "fake")]
+    translations = demo_translations(cfg)
+    # Сначала — вакансии, переведённые полностью, вместе с городом: они для показа на защите
+    full = [j for j, e in translations.items() if "location" in e.get(lang(), {})]
+    for pool in (full, list(translations)):
+        candidates = rows[rows.job_id.isin(pool)]
+        if not candidates.empty:
+            break
+    else:  # переводов нет — вакансия в оригинале, на английском
+        candidates = rows
+    row = candidates.sample(1).iloc[0]
+    vacancy = row_to_vacancy(row)
+    vacancy.update(translations.get(int(row.job_id), {}).get(lang(), {}))
     # vacancy — поля для формы; label — настоящая метка из датасета, чтобы сравнить с моделью
-    return jsonify(vacancy=row_to_vacancy(row), label=kind)
+    return jsonify(vacancy=vacancy, label=kind)
 
 
 @bp.get("/saved")

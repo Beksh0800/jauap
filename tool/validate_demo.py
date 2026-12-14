@@ -7,6 +7,7 @@ src = {r['job_id']: r for r in json.loads((HERE / 'demo_source.json').read_text(
 F = ['title', 'description', 'requirements', 'benefits', 'company_profile']
 KK = re.compile('[әғқңөұүһіӘҒҚҢӨҰҮҺІ]')
 RU_ONLY = re.compile('[ёъщЁЪЩ]')
+OPTIONAL = {'location'}  # город переведён только у вакансий для показа на защите
 PH = re.compile(r'#[A-Z_]+_?[A-Z]*#')
 
 files = sorted(glob.glob(str(HERE / 'demo_translations' / '*.json')))
@@ -24,19 +25,20 @@ for f in files:
     expected = {k for k in F if s[k]}
     got = set(d['fields'])
     if expected - got: problems[jid].append(f'нет полей {sorted(expected - got)}')
-    if got - expected: problems[jid].append(f'лишние поля {sorted(got - expected)}')
+    if got - expected - OPTIONAL: problems[jid].append(f'лишние поля {sorted(got - expected - OPTIONAL)}')
     for k, v in d['fields'].items():
-        if v['en'] != s[k]: problems[jid].append(f'en != оригинал в {k}')
+        if k not in OPTIONAL and v['en'] != s[k]: problems[jid].append(f'en != оригинал в {k}')
         for lang in ('ru', 'kk'):
             if not v.get(lang, '').strip(): problems[jid].append(f'пусто {lang}.{k}')
-        ph_src = sorted(PH.findall(s[k]))
+        orig = v['en'] if k in OPTIONAL else s[k]
+        ph_src = sorted(PH.findall(orig))
         for lang in ('ru', 'kk'):
             if sorted(PH.findall(v.get(lang, ''))) != ph_src: problems[jid].append(f'плейсхолдеры {lang}.{k}')
-        if len(s[k]) > 150 and not KK.search(v.get('kk', '')): problems[jid].append(f'в kk нет казахских букв: {k}')
+        if len(orig) > 150 and not KK.search(v.get('kk', '')): problems[jid].append(f'в kk нет казахских букв: {k}')
         if KK.search(v.get('ru', '')): problems[jid].append(f'в ru казахские буквы: {k}')
         if RU_ONLY.search(v.get('kk', '')): problems[jid].append(f'в kk русские буквы ёъщ: {k}')
-        if len(s[k]) > 100:
-            ratio = len(v.get('ru', '')) / len(s[k])
+        if len(orig) > 100:
+            ratio = len(v.get('ru', '')) / len(orig)
             if not 0.4 < ratio < 2.2: problems[jid].append(f'длина ru {ratio:.2f} в {k}')
 print('вакансий с замечаниями:', len(problems))
 for jid, p in sorted(problems.items()):
